@@ -22,6 +22,8 @@ public class SayuriControllerTests : IClassFixture<CustomWebApplicationFactory>
         public Task<SayuriResultado> ConversasAsync(string ambiente, DateTimeOffset de, DateTimeOffset ate, CancellationToken ct) { Ambiente = ambiente; return Task.FromResult(Ok()); }
         public Task<SayuriResultado> MensagensAsync(string ambiente, string celular, DateTimeOffset de, DateTimeOffset ate, CancellationToken ct) { Ambiente = ambiente; return Task.FromResult(Ok()); }
         public Task<SayuriResultado> EventosContaAsync(string ambiente, int limite, CancellationToken ct) { Ambiente = ambiente; return Task.FromResult(Ok()); }
+        public string? Setor = "nao-chamado";
+        public Task<SayuriResultado> RelatorioAsync(string ambiente, DateTimeOffset de, DateTimeOffset ate, string? setor, CancellationToken ct) { Ambiente = ambiente; Setor = setor; return Task.FromResult(Ok()); }
     }
 
     [Theory]
@@ -105,6 +107,41 @@ public class SayuriControllerTests : IClassFixture<CustomWebApplicationFactory>
     public void LimiteDosEventosFicaEntre1E100(int pedido, int esperado)
     {
         Assert.Equal(esperado, SayuriController.Limite(pedido));
+    }
+
+    [Fact]
+    public async Task Relatorio_AceitaAte366Dias()
+    {
+        var fake = new Fake();
+
+        var r = await new SayuriController(fake).Relatorio("producao", De, De.AddDays(366), "  RECURSOS HUMANOS ", CancellationToken.None);
+
+        Assert.IsType<OkObjectResult>(r);
+        Assert.Equal("RECURSOS HUMANOS", fake.Setor);
+    }
+
+    [Fact]
+    public async Task Relatorio_SetorVazioViraNulo()
+    {
+        var fake = new Fake();
+
+        await new SayuriController(fake).Relatorio("producao", De, De.AddDays(30), "  ", CancellationToken.None);
+
+        Assert.Null(fake.Setor);
+    }
+
+    [Theory]
+    [InlineData("x", 30)]
+    [InlineData("producao", 367)]
+    [InlineData("producao", 0)]
+    public async Task Relatorio_EntradaInvalida_400(string ambiente, int dias)
+    {
+        var fake = new Fake();
+
+        var r = await new SayuriController(fake).Relatorio(ambiente, De, De.AddDays(dias), null, CancellationToken.None);
+
+        Assert.IsType<BadRequestObjectResult>(r);
+        Assert.Equal(0, fake.Chamadas);
     }
 
     [Fact]
