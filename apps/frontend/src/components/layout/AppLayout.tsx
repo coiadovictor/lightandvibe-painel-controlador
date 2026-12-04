@@ -11,7 +11,7 @@ export function AppLayout() {
       <div className="contents print:hidden">
         <Sidebar mobileOpen={mobileOpen} onClose={() => setMobileOpen(false)} />
       </div>
-      <div className="flex flex-1 flex-col min-w-0">
+      <div className="flex flex-1 flex-col min-w-0 print:block">
         <div className="contents print:hidden">
           <Topbar onMenuClick={() => setMobileOpen(true)} />
         </div>

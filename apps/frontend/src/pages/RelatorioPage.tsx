@@ -32,11 +32,12 @@ function Numero({ rotulo, valor, detalhe }: { rotulo: string; valor: string; det
   );
 }
 
-function Bloco({ titulo, children }: { titulo: string; children: React.ReactNode }) {
+function Bloco({ titulo, nota, children }: { titulo: string; nota?: string; children: React.ReactNode }) {
   return (
     <Card className="break-inside-avoid print:border-slate-300 print:shadow-none">
       <h2 className="mb-4 text-sm font-semibold uppercase tracking-wide text-ink-muted">{titulo}</h2>
       {children}
+      {nota && <p className="mt-4 border-t border-slate-100 pt-2 text-xs text-ink-muted">{nota}</p>}
     </Card>
   );
 }
@@ -160,7 +161,7 @@ export function RelatorioPage() {
       {r && (
         <div className="space-y-5">
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-2 print:grid-cols-2">
-            <Bloco titulo="Adoção">
+            <Bloco titulo="Adoção" nota="Cada colaborador conta uma vez, mesmo que tenha trocado de celular. O percentual usa o quadro ativo de hoje.">
               <div className="grid grid-cols-2 gap-4">
                 <Numero rotulo="Colaboradores atendidos" valor={n(r.adocao.atendidos)} detalhe={`${pct(r.adocao.atendidos, r.adocao.ativos_folha)} dos ${n(r.adocao.ativos_folha)} ativos`} />
                 <Numero rotulo="Novos no período" valor={n(r.adocao.novos)} detalhe="primeiro atendimento" />
@@ -168,7 +169,7 @@ export function RelatorioPage() {
               </div>
             </Bloco>
 
-            <Bloco titulo="Uso">
+            <Bloco titulo="Uso" nota="Holerites em PDF são contados desde 04/12/2026. Antes dessa data as conversas registradas não incluem as mensagens do login.">
               <div className="grid grid-cols-2 gap-4">
                 <Numero rotulo="Conversas" valor={n(r.uso.sessoes)} />
                 <Numero rotulo="Mensagens trocadas" valor={n(r.uso.mensagens)} />
@@ -181,12 +182,23 @@ export function RelatorioPage() {
               </div>
             </Bloco>
 
-            <Bloco titulo="Login">
+            <Bloco titulo="Login" nota="Tentativas de login são registradas desde 19/10/2026 e o motivo da recusa desde 04/12/2026; recusas anteriores aparecem como motivo não registrado. A recusa é atribuída ao setor da matrícula digitada.">
               <div className="grid grid-cols-2 gap-4">
                 <Numero rotulo="Tentativas" valor={n(r.login.tentativas)} />
                 <Numero rotulo="Com sucesso" valor={n(r.login.sucesso)} detalhe={pct(r.login.sucesso, r.login.tentativas)} />
-                <Numero rotulo="Recusadas" valor={n(r.login.recusadas)} detalhe={r.login.bloqueadas > 0 ? `mais ${n(r.login.bloqueadas)} bloqueadas por excesso` : undefined} />
-                <Numero rotulo="Tentaram e não conseguiram" valor={n(r.login.nao_conseguiram)} detalhe="colaboradores sem nenhum login aceito" />
+                <Numero
+                  rotulo="Recusadas"
+                  valor={n(r.login.recusadas)}
+                  detalhe={
+                    [
+                      r.login.bloqueadas > 0 ? `${n(r.login.bloqueadas)} bloqueadas por excesso` : '',
+                      (r.login.outras ?? 0) > 0 ? `${n(r.login.outras)} com troca de número ou celular de outra matrícula` : '',
+                    ]
+                      .filter(Boolean)
+                      .join(' · ') || undefined
+                  }
+                />
+                <Numero rotulo="Tentaram e não conseguiram" valor={n(r.login.nao_conseguiram)} detalhe="celulares sem nenhum login aceito no período" />
               </div>
               {motivos.length > 0 && (
                 <ul className="mt-4 space-y-1 border-t border-slate-100 pt-3 text-sm">
@@ -202,9 +214,9 @@ export function RelatorioPage() {
               )}
             </Bloco>
 
-            <Bloco titulo="Entrega das respostas">
+            <Bloco titulo="Entrega das respostas" nota="A situação de entrega é gravada desde 04/12/2026; respostas anteriores não entram nesta conta.">
               {r.entrega.enviadas === 0 ? (
-                <p className="text-sm text-ink-muted">Sem registro de entrega no período. A situação de entrega é gravada desde 04/12/2026.</p>
+                <p className="text-sm text-ink-muted">Sem registro de entrega no período.</p>
               ) : (
                 <div className="grid grid-cols-2 gap-4">
                   <Numero rotulo="Respostas enviadas" valor={n(r.entrega.enviadas)} />

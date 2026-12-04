@@ -302,7 +302,7 @@ export interface EventoConta {
 export interface RelatorioSayuri {
   adocao: { atendidos: number; novos: number; acumulado: number; ativos_folha: number };
   uso: { sessoes: number; mensagens: number; holerites: number; hora_pico?: number | null; dia_pico?: { dia: string; pessoas: number } | null };
-  login: { tentativas: number; sucesso: number; recusadas: number; bloqueadas: number; nao_conseguiram: number; por_motivo: Record<string, number> };
+  login: { tentativas: number; sucesso: number; recusadas: number; bloqueadas: number; outras?: number; nao_conseguiram: number; por_motivo: Record<string, number> };
   entrega: { enviadas: number; entregues: number; falhas: number };
   mensal: { mes: string; atendidos: number; mensagens: number; holerites: number; tentativas: number; sucesso: number }[];
   por_setor: { setor: string; atendidos: number; sessoes: number; holerites: number; logins_recusados: number }[];
