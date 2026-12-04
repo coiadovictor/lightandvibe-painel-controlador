@@ -286,7 +286,7 @@ export function LogsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-ink">Logs de Conversas</h1>
+        <h1 className="text-2xl font-bold text-ink">Conversas</h1>
         <p className="text-sm text-ink-muted mt-1">Métricas e histórico do banco n8n.</p>
       </div>
 

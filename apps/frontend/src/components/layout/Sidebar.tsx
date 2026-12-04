@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { NavLink, useNavigate, useLocation } from 'react-router-dom';
 import {
-  LayoutDashboard, ScrollText, Users, Tags, FileText, GitMerge, Activity, Database,
+  LayoutDashboard, ScrollText, Users, FileText, GitMerge, Activity, Database, MessagesSquare, HeartPulse, Server,
   ChevronDown, X, LogOut, UserCog,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
@@ -25,20 +25,26 @@ interface GroupItem {
 type NavItem = LeafItem | GroupItem;
 
 const items: NavItem[] = [
-  { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
-  { to: '/hollerith', label: 'Holerite', icon: FileText },
+  { to: '/', label: 'Visão geral', icon: LayoutDashboard, end: true },
   {
-    label: 'Log',
-    icon: ScrollText,
+    label: 'Sayuri',
+    icon: MessagesSquare,
     children: [
-      { to: '/logs', label: 'Utilizações', icon: ScrollText },
-      { to: '/ambiente-logs', label: 'Monitoramento Interno', icon: Activity },
+      { to: '/logs', label: 'Conversas', icon: ScrollText },
+      { to: '/meta', label: 'Saúde da Meta', icon: HeartPulse },
     ],
   },
-  { to: '/employees', label: 'Funcionário', icon: Users },
-  { to: '/information-types', label: 'Tipo de Informação', icon: Tags },
-  { to: '/integracoes', label: 'Integrações', icon: GitMerge },
-  { to: '/sql', label: 'SQL', icon: Database },
+  { to: '/employees', label: 'Funcionários', icon: Users },
+  { to: '/hollerith', label: 'Holerite', icon: FileText },
+  {
+    label: 'Infraestrutura',
+    icon: Server,
+    children: [
+      { to: '/ambiente-logs', label: 'Servidores', icon: Activity },
+      { to: '/integracoes', label: 'Integrações', icon: GitMerge },
+      { to: '/sql', label: 'Console SQL', icon: Database },
+    ],
+  },
 ];
 
 const leafClasses = (isActive: boolean) =>

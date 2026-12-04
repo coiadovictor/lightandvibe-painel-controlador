@@ -65,7 +65,7 @@ export function SqlPage() {
 
   return (
     <div>
-      <PageHeader title="SQL" description="Consultas de leitura no banco do RH. Só SELECT." />
+      <PageHeader title="Console SQL" description="Consultas de leitura no banco do RH. Só SELECT." />
 
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <div className="inline-flex overflow-hidden rounded-lg border border-slate-200 text-sm">

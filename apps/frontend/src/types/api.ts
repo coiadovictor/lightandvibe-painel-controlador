@@ -13,7 +13,6 @@ export interface AccessByEmployee {
 export interface DashboardSummary {
   totalEmployeesLogged: number;
   totalAccesses: number;
-  totalConversations: number;
   accessesByEmployee: AccessByEmployee[];
 }
 
@@ -179,19 +178,10 @@ export interface ContainerHealth {
 export interface Incident {
   timestamp?: string | null;
   container: string;
-  type: 'restart' | 'oom' | 'exit' | 'log' | 'whatsapp';
+  type: 'restart' | 'oom' | 'exit' | 'log';
   severity: 'warning' | 'error' | 'critical';
   message: string;
   detail?: string | null;
-}
-
-export interface WhatsAppInstance {
-  name: string;
-  state: string;          // open | connecting | close | unknown
-  connected: boolean;
-  profileName?: string | null;
-  number?: string | null;
-  disconnectedAt?: string | null;
 }
 
 export interface AmbienteOverview {
@@ -200,9 +190,47 @@ export interface AmbienteOverview {
   windowHours: number;
   containers: ContainerHealth[];
   incidents: Incident[];
-  whatsAppAvailable: boolean;
-  whatsAppMessage?: string | null;
-  whatsApp: WhatsAppInstance[];
+}
+
+export type PodeEnviar = 'sim' | 'limitado' | 'bloqueado' | 'desconhecido';
+
+export interface MetaProblema {
+  entidade: string;
+  codigo: number;
+  mensagem: string;
+  oQueFazer?: string | null;
+}
+
+export interface MetaAmbiente {
+  ambiente: 'producao' | 'homolog';
+  podeEnviar: PodeEnviar;
+  numero?: {
+    telefone?: string | null;
+    nomeExibicao?: string | null;
+    situacaoNome?: string | null;
+    conexao?: string | null;
+    qualidade?: string | null;
+    limite?: string | null;
+  } | null;
+  conta?: { nome?: string | null; verificacaoEmpresa?: string | null; revisaoConta?: string | null } | null;
+  problemas: MetaProblema[];
+  appInscrito?: boolean | null;
+  webhook?: { app?: string | null; numero?: string | null } | null;
+  erroConsulta?: string | null;
+}
+
+export interface OperacaoN8n {
+  fluxoAtivo?: boolean | null;
+  ultimaExecucao?: string | null;
+  errosUltimas24h?: number | null;
+  erroConsulta?: string | null;
+}
+
+export interface MetaSaude {
+  configurado: boolean;
+  api: { respondeu: boolean; duracaoMs?: number | null; mensagem?: string | null };
+  ambientes: MetaAmbiente[];
+  operacao: OperacaoN8n;
 }
 
 export interface LogLine {

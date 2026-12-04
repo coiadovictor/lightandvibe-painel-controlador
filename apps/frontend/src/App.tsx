@@ -2,13 +2,13 @@ import { Routes, Route, Navigate } from 'react-router-dom';
 import { AppLayout } from './components/layout/AppLayout';
 import { DashboardPage } from './pages/DashboardPage';
 import { EmployeesPage } from './pages/EmployeesPage';
-import { InformationTypesPage } from './pages/InformationTypesPage';
 import { LogsPage } from './pages/LogsPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { HollerithPage } from './pages/HollerithPage';
 import { IntegracoesPage } from './pages/IntegracoesPage';
 import { EnvironmentLogsPage } from './pages/EnvironmentLogsPage';
 import { SqlPage } from './pages/SqlPage';
+import { MetaSaudePage } from './pages/MetaSaudePage';
 import { LoginPage } from './pages/LoginPage';
 import { useAuth } from './contexts/AuthContext';
 import type { ReactNode } from 'react';
@@ -37,11 +37,11 @@ export default function App() {
         <Route path="/" element={<DashboardPage />} />
         <Route path="/logs" element={<LogsPage />} />
         <Route path="/employees" element={<EmployeesPage />} />
-        <Route path="/information-types" element={<InformationTypesPage />} />
         <Route path="/hollerith" element={<HollerithPage />} />
         <Route path="/integracoes" element={<IntegracoesPage />} />
         <Route path="/ambiente-logs" element={<EnvironmentLogsPage />} />
         <Route path="/sql" element={<SqlPage />} />
+        <Route path="/meta" element={<MetaSaudePage />} />
         <Route path="/profile" element={<ProfilePage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
