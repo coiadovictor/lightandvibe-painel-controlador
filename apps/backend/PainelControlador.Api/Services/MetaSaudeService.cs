@@ -46,7 +46,7 @@ public class MetaSaudeService(HttpClient http, MetaOptions opts) : IMetaSaudeSer
         if (!a.IsConfigured) return new ResultadoAmbiente(Vazio(ambiente, AmbienteNaoConfigurado), null);
 
         var numeroT = GetAsync($"{a.PhoneNumberId}?fields=display_phone_number,verified_name,name_status,status,quality_rating,messaging_limit_tier,health_status,webhook_configuration", ct);
-        var contaT = GetAsync($"{a.WabaId}?fields=name,health_status,account_review_status,business_verification_status", ct);
+        var contaT = GetAsync($"{a.WabaId}?fields=name,account_review_status,business_verification_status", ct);
         var appsT = GetAsync($"{a.WabaId}/subscribed_apps", ct);
         await Task.WhenAll(numeroT, contaT, appsT);
         var (numero, conta, apps) = (numeroT.Result, contaT.Result, appsT.Result);
@@ -62,7 +62,7 @@ public class MetaSaudeService(HttpClient http, MetaOptions opts) : IMetaSaudeSer
             conta.Corpo is null ? null : new MetaContaDto(
                 Texto(conta.Corpo, "name"), Texto(conta.Corpo, "business_verification_status"), Texto(conta.Corpo, "account_review_status")),
             Problemas(saude),
-            apps.Corpo is null ? null : Lista(apps.Corpo, "data").Any(x => Texto(Obj(x, "whatsapp_business_api_data"), "id") == opts.AppId),
+            apps.Corpo is null || string.IsNullOrWhiteSpace(opts.AppId) ? null : Lista(apps.Corpo, "data").Any(x => Texto(Obj(x, "whatsapp_business_api_data"), "id") == opts.AppId),
             n is null ? null : new MetaWebhookDto(
                 Texto(Obj(n, "webhook_configuration"), "application"), Texto(Obj(n, "webhook_configuration"), "phone_number")),
             numero.Erro ?? conta.Erro ?? apps.Erro);

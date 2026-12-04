@@ -77,15 +77,19 @@ function CartaoAmbiente({ a, desatualizado }: { a: MetaAmbiente; desatualizado: 
         </div>
       ))}
 
-      {a.numero && (
+      {(a.numero || a.conta || a.appInscrito != null) && (
         <dl className="mt-4 space-y-1.5">
-          <Campo nome="Número">{a.numero.telefone ?? '—'}</Campo>
-          <Campo nome="Nome">
-            {a.numero.nomeExibicao ?? '—'} ({rotulo(NOME, a.numero.situacaoNome)})
-          </Campo>
-          <Campo nome="Conexão">{rotulo(CONEXAO, a.numero.conexao)}</Campo>
-          <Campo nome="Qualidade">{rotulo(QUALIDADE, a.numero.qualidade)}</Campo>
-          <Campo nome="Limite">{a.numero.limite ?? '—'}</Campo>
+          {a.numero && (
+            <>
+              <Campo nome="Número">{a.numero.telefone ?? '—'}</Campo>
+              <Campo nome="Nome">
+                {a.numero.nomeExibicao ?? '—'} ({rotulo(NOME, a.numero.situacaoNome)})
+              </Campo>
+              <Campo nome="Conexão">{rotulo(CONEXAO, a.numero.conexao)}</Campo>
+              <Campo nome="Qualidade">{rotulo(QUALIDADE, a.numero.qualidade)}</Campo>
+              <Campo nome="Limite">{a.numero.limite ?? '—'}</Campo>
+            </>
+          )}
           {a.conta && (
             <>
               <Campo nome="Conta">{a.conta.nome ?? '—'}</Campo>

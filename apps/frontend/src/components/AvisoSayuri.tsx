@@ -22,6 +22,12 @@ function avisoDaSayuri(saude: MetaSaude): Aviso | null {
       detalhe: problema ? [problema.mensagem, problema.oQueFazer].filter(Boolean).join(' ') : null,
     };
   }
+  if (producao?.appInscrito === false)
+    return {
+      tom: 'vermelho',
+      titulo: 'A Sayuri não está recebendo mensagens',
+      detalhe: 'O app não está inscrito na conta de produção na Meta.',
+    };
   if (saude.operacao.fluxoAtivo === false) return { tom: 'vermelho', titulo: 'O fluxo da Sayuri está desativado no n8n' };
   if (!producao || producao.podeEnviar === 'desconhecido')
     return { tom: 'amarelo', titulo: 'Não foi possível conferir a Sayuri na Meta', detalhe: producao?.erroConsulta };
@@ -29,8 +35,16 @@ function avisoDaSayuri(saude: MetaSaude): Aviso | null {
 }
 
 export function AvisoSayuri() {
-  const { data } = useMetaSaude();
-  const aviso = data ? avisoDaSayuri(data) : null;
+  const { data, isError } = useMetaSaude();
+  const aviso: Aviso | null = isError
+    ? {
+        tom: 'amarelo',
+        titulo: 'Não foi possível conferir a Sayuri na Meta',
+        detalhe: 'O painel não conseguiu consultar a saúde agora.',
+      }
+    : data
+      ? avisoDaSayuri(data)
+      : null;
   if (!aviso) return null;
   const vermelho = aviso.tom === 'vermelho';
   const Icone = vermelho ? AlertOctagon : AlertTriangle;

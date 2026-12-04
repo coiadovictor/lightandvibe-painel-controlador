@@ -224,6 +224,43 @@ public class MetaSaudeServiceTests
     }
 
     [Fact]
+    public async Task NumeroFalhaContaResponde_MantemContaEAppInscrito()
+    {
+        var h = Meta(c => c.EndsWith("/P1") ? Json("""{"error":{"message":"falhou o numero","code":2}}""", HttpStatusCode.InternalServerError) : null);
+
+        var p = (await Servico(h).ConsultarAsync(CancellationToken.None)).Ambientes[0];
+
+        Assert.Null(p.Numero);
+        Assert.Equal("Yakult RH", p.Conta!.Nome);
+        Assert.True(p.AppInscrito);
+        Assert.Equal("falhou o numero", p.ErroConsulta);
+        Assert.Equal("desconhecido", p.PodeEnviar);
+    }
+
+    [Fact]
+    public async Task SemAppIdConfigurado_AppInscritoDesconhecido()
+    {
+        var o = Opcoes();
+        o.AppId = "";
+
+        var p = (await Servico(Meta(), o).ConsultarAsync(CancellationToken.None)).Ambientes[0];
+
+        Assert.Null(p.AppInscrito);
+    }
+
+    [Theory]
+    [InlineData("", "https://graph.facebook.com/v27.0/")]
+    [InlineData("   ", "https://graph.facebook.com/v27.0/")]
+    [InlineData("nao-e-url", "https://graph.facebook.com/v27.0/")]
+    [InlineData("ftp://graph.test/v1", "https://graph.facebook.com/v27.0/")]
+    [InlineData("https://graph.test/v30.0", "https://graph.test/v30.0/")]
+    [InlineData("https://graph.test/v30.0/", "https://graph.test/v30.0/")]
+    public void BaseAddress_UrlInvalidaCaiNoPadrao(string graphUrl, string esperado)
+    {
+        Assert.Equal(esperado, new MetaOptions { GraphUrl = graphUrl }.BaseAddress.ToString());
+    }
+
+    [Fact]
     public async Task SemToken_NaoChamaAMetaEInformaNaoConfigurado()
     {
         var h = Meta();

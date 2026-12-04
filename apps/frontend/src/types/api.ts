@@ -26,12 +26,6 @@ export interface Employee {
   lastContactAt?: string | null;
 }
 
-export interface InformationType {
-  id: string;
-  name: string;
-  description?: string | null;
-}
-
 export interface HollerithLinha {
   codigo: number;
   descricao: string;

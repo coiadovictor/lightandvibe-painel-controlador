@@ -46,12 +46,11 @@ var dockerOpts = DockerOptions.FromConfiguration(builder.Configuration);
 builder.Services.AddSingleton(dockerOpts);
 builder.Services.AddSingleton<IDockerLogsService, DockerLogsService>();
 
-// --- Meta (saúde da Cloud API do WhatsApp) ---
 var metaOpts = builder.Configuration.GetSection(MetaOptions.SectionName).Get<MetaOptions>() ?? new MetaOptions();
 builder.Services.AddSingleton(metaOpts);
 builder.Services.AddHttpClient<IMetaSaudeService, MetaSaudeService>(c =>
 {
-    c.BaseAddress = new Uri(metaOpts.GraphUrl.TrimEnd('/') + "/");
+    c.BaseAddress = metaOpts.BaseAddress;
     c.Timeout = TimeSpan.FromSeconds(10);
     if (metaOpts.IsConfigured)
         c.DefaultRequestHeaders.Authorization = new("Bearer", metaOpts.Token.Trim());
