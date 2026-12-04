@@ -36,18 +36,11 @@ public partial class DockerLogsService : IDockerLogsService
         RegexOptions.IgnoreCase | RegexOptions.Compiled)]
     private static partial Regex IncidentPattern();
 
-    // Apenas sinais DEFINITIVOS de "precisa reler o QR" — fallback do check autoritativo.
-    // Fora de propósito: disconnectreason (toda reconexão), restartRequired (normal pós-QR),
-    // qrcode (também aparece no pareamento normal), connection closed (reconexão Baileys).
-    [GeneratedRegex(@"logged\s?out|loggedout|device_removed|\bconflict\b",
-        RegexOptions.IgnoreCase | RegexOptions.Compiled)]
-    private static partial Regex WhatsAppDownPattern();
-
     // Prefixo de timestamp RFC3339 que o Docker adiciona quando timestamps=1.
     [GeneratedRegex(@"^(\S+?)\s(.*)$", RegexOptions.Compiled)]
     private static partial Regex TimestampedLine();
 
-    // Códigos de cor ANSI (ex.: ESC[1m, ESC[34m) que sujam o log do Evolution.
+    // Códigos de cor ANSI (ex.: ESC[1m, ESC[34m) que sujam o log.
     [GeneratedRegex(@"\x1b\[[0-9;]*m", RegexOptions.Compiled)]
     private static partial Regex AnsiCodes();
 
@@ -214,24 +207,13 @@ public partial class DockerLogsService : IDockerLogsService
 
     private static IEnumerable<IncidentDto> LogIncidents(MonitoredContainer mon, IReadOnlyList<LogLineDto> lines)
     {
-        var isEvolutionApp = IsEvolutionApp(mon);
         var hits = new List<IncidentDto>();
 
         foreach (var line in lines)
         {
-            // Prioridade: sinal de WhatsApp caído (só no app Evolution) — alerta acionável.
-            if (isEvolutionApp && WhatsAppDownPattern().IsMatch(line.Text))
-            {
-                hits.Add(new IncidentDto(line.Timestamp, mon.Alias, "whatsapp", "critical",
-                    "⚠️ O WhatsApp do Evolution caiu/desconectou. Acesse o Evolution API e reconecte lendo o QR Code novamente.",
-                    line.Text.Trim()));
-                continue;
-            }
-
             if (!IncidentPattern().IsMatch(line.Text)) continue;
-            // Ignora linhas de nível benigno (INFO/DEBUG/LOG) — ex.: o INFO
-            // "Update Message duplicated ignored [avoid deadlock]" do Evolution,
-            // ou os "LOG: checkpoint" de rotina do Postgres.
+            // Ignora linhas de nível benigno (INFO/DEBUG/LOG) — ex.: os
+            // "LOG: checkpoint" de rotina do Postgres.
             if (IsBenignLevel(line.Text)) continue;
             var severity = line.Stream == "stderr" ? "error" : "warning";
             hits.Add(new IncidentDto(line.Timestamp, mon.Alias, "log", severity,
@@ -242,19 +224,6 @@ public partial class DockerLogsService : IDockerLogsService
         return hits
             .OrderByDescending(i => i.Timestamp ?? DateTime.MinValue)
             .Take(MaxLogIncidentsPerContainer);
-    }
-
-    /// <summary>
-    /// É o container do APP Evolution (não o Postgres/Redis dele)? Usado para ligar a
-    /// detecção de "WhatsApp caiu" apenas onde faz sentido.
-    /// </summary>
-    private static bool IsEvolutionApp(MonitoredContainer mon)
-    {
-        var hay = (mon.Alias + " " + mon.Matcher).ToLowerInvariant();
-        return hay.Contains("evolution")
-            && !hay.Contains("postgres")
-            && !hay.Contains("-db")
-            && !hay.Contains("redis");
     }
 
     /// <summary>Traduz um padrão técnico de log para algo que o atendimento entende.</summary>

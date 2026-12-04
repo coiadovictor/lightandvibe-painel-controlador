@@ -95,17 +95,16 @@ Configuração detalhada (domínios, SSL, auto-deploy via webhook) fica a cargo 
 | GET | `/api/dashboard/summary` | métricas macro do dashboard |
 | GET | `/api/employees` | lista de funcionários |
 | GET | `/api/employees/{id}` | detalhes de funcionário |
-| GET | `/api/information-types` | tipos de informação |
-| GET | `/api/logs` | logs (estrutura inicial) |
 | GET | `/api/ambiente/overview?hours=48` | saúde dos containers + linha do tempo de incidentes |
 | GET | `/api/ambiente/logs?container={alias}&tail=300` | tail de log de um container monitorado |
+| GET | `/api/meta/saude` | saúde da Sayuri na Meta (produção e homologação) e operação no n8n |
 
 Swagger disponível em `http://localhost:5080/swagger` em dev.
 
 ## Logs Internos do Ambiente
 
 A página **Logs Internos do Ambiente** mostra, em linguagem clara para o time de
-atendimento, a saúde dos containers do stack do chatbot (Evolution, n8n, Postgres)
+atendimento, a saúde dos containers do stack do chatbot (n8n, Postgres)
 e uma linha do tempo (até 48h) com o que deu errado: quedas, reinícios, falta de
 memória (OOM) e desconexões.
 
@@ -115,25 +114,37 @@ do **backend do painel**:
 
 1. **Volume mount** (read-only): `/var/run/docker.sock:/var/run/docker.sock:ro`
 2. **Env var** `MONITORED_CONTAINERS` (CSV `Alias=prefixo_do_servico`), ex.:
-   `Evolution=n8n_evolution-api,n8n=n8n_n8n,Postgres Evolution=n8n_evolution-api-db,Postgres n8n=n8n_n8n-postgres`
+   `n8n=n8n_n8n,Postgres n8n=n8n_n8n-postgres`
 
 A mudança é aditiva e afeta apenas o container do painel-backend — os demais
 serviços não são tocados. Sem o socket montado, a página exibe um aviso amigável
 e o restante do painel segue funcionando normalmente.
 
-### Estado do WhatsApp (Evolution API)
+## Saúde da Meta
 
-A página também mostra o **estado atual (autoritativo) das instâncias do WhatsApp**,
-consultando `GET /instance/fetchInstances` na Evolution API. Quando uma instância
-está desconectada (precisa reler o QR Code), aparece um **alerta vermelho no topo**
-para o atendimento agir. Esse alerta liga/desliga sozinho conforme conecta/desconecta.
+A página **Sayuri → Saúde da Meta** responde se a Sayuri consegue receber e responder
+agora, para produção e para homologação. O backend consulta a Graph API da Meta
+(somente leitura) e o banco do n8n, e devolve tudo em `GET /api/meta/saude`:
+
+- se a API da Meta respondeu e em quanto tempo;
+- por ambiente: número, nome de exibição, conexão, qualidade, limite, situação da
+  empresa e da conta, se o app está inscrito, URLs de webhook e se pode enviar, com
+  cada problema em português e o que fazer;
+- operação no n8n: fluxo de produção ativo, última execução e erros em 24 horas.
+
+A visão geral mostra uma faixa de aviso quando produção está bloqueada, quando a Meta
+não responde, quando o fluxo está desativado ou quando o painel não consegue conferir.
 
 Env vars (no service do backend):
 
-- `EVOLUTION_API_URL` — DNS interno do Swarm (recomendado): `http://n8n_evolution-api:8080`.
-  Alternativa pública: `https://evolution.lightandvibe.com`.
-- `EVOLUTION_API_KEY` — a `AUTHENTICATION_API_KEY` da Evolution. **Não commitar** —
-  definir como env var no EasyPanel.
+- `Meta__Token`: token do usuário de sistema, gerado só para o painel. **Não commitar.**
+  Meta Business Suite → Configurações → Usuários do sistema → `n8n-sayuri` → Gerar token,
+  app `Sayuri RH`, permissões `whatsapp_business_management` e
+  `whatsapp_business_messaging`, sem expiração.
+- `Meta__GraphUrl` (opcional), `Meta__AppId`, `Meta__Producao__WabaId`,
+  `Meta__Producao__PhoneNumberId`, `Meta__Homolog__WabaId`, `Meta__Homolog__PhoneNumberId`:
+  valores no `.env.example`.
+- `N8n__WorkflowProducaoId`: id do fluxo de produção no n8n.
 
-Sem essas variáveis, o status em tempo real fica indisponível (mensagem amigável) e
-o sistema cai no detector secundário por log; o resto da página segue normal.
+Sem o token, a página abre e informa que a integração não está configurada; o resto do
+painel segue normal. Falha de consulta nunca aparece como "pode enviar".

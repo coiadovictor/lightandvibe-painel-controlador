@@ -8,6 +8,7 @@ public interface IN8nDbService
 {
     Task<LogStatsDto> GetLogStatsAsync(CancellationToken ct);
     Task<List<LogEntryN8nDto>> GetRecentMessagesAsync(int limit, CancellationToken ct, string? sessionId = null);
+    Task<OperacaoN8nDto> GetOperacaoAsync(CancellationToken ct);
 }
 
 public class N8nDbService : IN8nDbService
@@ -172,6 +173,41 @@ public class N8nDbService : IN8nDbService
         {
             _logger.LogError(ex, "Erro ao buscar mensagens do banco n8n.");
             return [];
+        }
+    }
+
+    public async Task<OperacaoN8nDto> GetOperacaoAsync(CancellationToken ct)
+    {
+        if (!_opts.IsConfigured || string.IsNullOrWhiteSpace(_opts.WorkflowProducaoId))
+            return new OperacaoN8nDto(null, null, null, "Operação do n8n não configurada no painel.");
+
+        try
+        {
+            await using var conn = new NpgsqlConnection(NormalizeCs(_opts.ConnectionString));
+            await conn.OpenAsync(ct);
+
+            await using var fluxo = new NpgsqlCommand("select active from workflow_entity where id = @id", conn);
+            fluxo.Parameters.AddWithValue("id", _opts.WorkflowProducaoId);
+            if (await fluxo.ExecuteScalarAsync(ct) is not bool ativo)
+                return new OperacaoN8nDto(null, null, null, "Fluxo de produção não encontrado no n8n.");
+
+            await using var execucoes = new NpgsqlCommand(
+                """
+                select max("startedAt"),
+                       count(*) filter (where status in ('error', 'crashed') and "startedAt" > now() - interval '24 hours')
+                from execution_entity
+                where "workflowId" = @id
+                """, conn);
+            execucoes.Parameters.AddWithValue("id", _opts.WorkflowProducaoId);
+            await using var reader = await execucoes.ExecuteReaderAsync(ct);
+            await reader.ReadAsync(ct);
+            DateTime? ultima = reader.IsDBNull(0) ? null : reader.GetFieldValue<DateTime>(0).ToUniversalTime();
+            return new OperacaoN8nDto(ativo, ultima, (int)reader.GetInt64(1), null);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogError(ex, "Falha ao consultar a operação do n8n");
+            return new OperacaoN8nDto(null, null, null, "Não foi possível consultar o n8n.");
         }
     }
 

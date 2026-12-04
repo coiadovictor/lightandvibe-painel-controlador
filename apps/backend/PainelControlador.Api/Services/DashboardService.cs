@@ -18,14 +18,7 @@ public class DashboardService : IDashboardService
     {
         try
         {
-            // Busca acessos e conversas em paralelo
-            var acessosTask = _sb.GetAsync<AcessoRow>("pag_funcionario_acesso", ct: ct);
-            var totalConversasTask = _sb.CountAsync("conversas", ct: ct);
-
-            await Task.WhenAll(acessosTask, totalConversasTask);
-
-            var acessos = await acessosTask;
-            var totalConversations = await totalConversasTask;
+            var acessos = await _sb.GetAsync<AcessoRow>("pag_funcionario_acesso", ct: ct);
 
             // Funcionários que acessaram = matrículas distintas em pag_funcionario_acesso
             var totalEmployeesLogged = acessos.Select(a => a.Matricula).Where(m => !string.IsNullOrEmpty(m)).Distinct().Count();
@@ -56,12 +49,12 @@ public class DashboardService : IDashboardService
                     AccessCount: g.Count))
                 .ToList();
 
-            return new DashboardSummaryDto(totalEmployeesLogged, totalAccesses, totalConversations, accessesByEmployee);
+            return new DashboardSummaryDto(totalEmployeesLogged, totalAccesses, accessesByEmployee);
         }
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "Erro ao montar dashboard summary.");
-            return new DashboardSummaryDto(0, 0, 0, []);
+            return new DashboardSummaryDto(0, 0, []);
         }
     }
 

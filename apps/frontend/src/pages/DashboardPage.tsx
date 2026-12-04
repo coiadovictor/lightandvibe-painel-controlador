@@ -5,6 +5,7 @@ import { api } from '@/lib/api';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { StatCard } from '@/components/ui/StatCard';
 import { TrocasNumeroCard } from '@/components/TrocasNumeroCard';
+import { AvisoSayuri } from '@/components/AvisoSayuri';
 import type { DashboardSummary } from '@/types/api';
 
 interface LogStats {
@@ -74,9 +75,11 @@ export function DashboardPage() {
   return (
     <div>
       <PageHeader
-        title="Dashboard"
-        description="Visão geral dos funcionários, acessos e conversas."
+        title="Visão geral"
+        description="Funcionários, acessos e mensagens da Sayuri."
       />
+
+      <AvisoSayuri />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <StatCard
