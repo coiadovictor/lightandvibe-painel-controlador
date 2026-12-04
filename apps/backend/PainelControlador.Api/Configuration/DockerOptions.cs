@@ -16,7 +16,7 @@ public class DockerOptions
 
     /// <summary>
     /// Faz o parse da env var MONITORED_CONTAINERS (CSV). Cada item é
-    /// "matcher" ou "alias=matcher". Ex.: "Evolution=n8n_evolution-api,n8n=n8n_n8n".
+    /// "matcher" ou "alias=matcher". Ex.: "n8n=n8n_n8n,Postgres n8n=n8n_n8n-postgres".
     /// </summary>
     public static DockerOptions FromConfiguration(IConfiguration config)
     {

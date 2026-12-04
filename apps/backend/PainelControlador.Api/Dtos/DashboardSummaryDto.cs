@@ -9,6 +9,5 @@ public record AccessByEmployeeDto(
 public record DashboardSummaryDto(
     int TotalEmployeesLogged,
     int TotalAccesses,
-    int TotalConversations,
     IReadOnlyList<AccessByEmployeeDto> AccessesByEmployee
 );

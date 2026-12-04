@@ -11,13 +11,11 @@ namespace PainelControlador.Api.Controllers;
 [Route("api/[controller]")]
 public class LogsController : ControllerBase
 {
-    private readonly ILogService _service;
     private readonly IN8nDbService _n8n;
     private readonly N8nOptions _n8nOpts;
 
-    public LogsController(ILogService service, IN8nDbService n8n, N8nOptions n8nOpts)
+    public LogsController(IN8nDbService n8n, N8nOptions n8nOpts)
     {
-        _service = service;
         _n8n = n8n;
         _n8nOpts = n8nOpts;
     }
@@ -100,12 +98,5 @@ public class LogsController : ControllerBase
                 sslMode = kv[1] switch { "disable" => "Disable", "require" => "Require", _ => "Prefer" };
         }
         return $"Host={uri.Host};Port={uri.Port};Database={db};Username={user};Password={pass};SSL Mode={sslMode};Trust Server Certificate=true";
-    }
-
-    [HttpGet]
-    public async Task<IActionResult> List(CancellationToken ct)
-    {
-        var logs = await _service.ListAsync(ct);
-        return Ok(logs);
     }
 }

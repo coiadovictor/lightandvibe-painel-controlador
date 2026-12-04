@@ -46,12 +46,15 @@ var dockerOpts = DockerOptions.FromConfiguration(builder.Configuration);
 builder.Services.AddSingleton(dockerOpts);
 builder.Services.AddSingleton<IDockerLogsService, DockerLogsService>();
 
-// --- Evolution (estado das instâncias do WhatsApp) ---
-var evolutionOpts = EvolutionOptions.FromConfiguration(builder.Configuration);
-builder.Services.AddSingleton(evolutionOpts);
-builder.Services.AddHttpClient<IWhatsAppStatusService, WhatsAppStatusService>(c =>
+// --- Meta (saúde da Cloud API do WhatsApp) ---
+var metaOpts = builder.Configuration.GetSection(MetaOptions.SectionName).Get<MetaOptions>() ?? new MetaOptions();
+builder.Services.AddSingleton(metaOpts);
+builder.Services.AddHttpClient<IMetaSaudeService, MetaSaudeService>(c =>
 {
+    c.BaseAddress = new Uri(metaOpts.GraphUrl.TrimEnd('/') + "/");
     c.Timeout = TimeSpan.FromSeconds(10);
+    if (metaOpts.IsConfigured)
+        c.DefaultRequestHeaders.Authorization = new("Bearer", metaOpts.Token.Trim());
 });
 
 // --- Supabase REST ---
@@ -113,8 +116,6 @@ builder.Services.AddHealthChecks();
 builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<IDashboardService, DashboardService>();
 builder.Services.AddScoped<IEmployeeService, EmployeeService>();
-builder.Services.AddScoped<IInformationTypeService, InformationTypeService>();
-builder.Services.AddScoped<ILogService, LogService>();
 builder.Services.AddScoped<IHollerithService, HollerithService>();
 builder.Services.AddScoped<IFichaRegistroService, FichaRegistroService>();
 builder.Services.AddScoped<IIntegracoesService, IntegracoesService>();
