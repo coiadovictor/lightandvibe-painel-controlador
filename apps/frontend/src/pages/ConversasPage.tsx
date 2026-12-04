@@ -190,7 +190,11 @@ export function ConversasPage() {
             Atualizar
           </button>
         </div>
-        {atalho === 'livre' && !faixa && <p className="mt-3 text-sm text-ink-muted">Escolha as duas datas, com no máximo 92 dias entre elas.</p>}
+        {atalho === 'livre' && !faixa && (
+          <p role="alert" className="mt-3 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+            {deLivre && ateLivre ? 'Período inválido: a data inicial precisa vir antes da final, com no máximo 366 dias entre elas.' : 'Escolha as duas datas para ver as conversas.'}
+          </p>
+        )}
       </Card>
 
       {indisponivel && (
