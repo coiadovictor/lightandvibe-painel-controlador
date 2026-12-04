@@ -251,3 +251,7 @@ export function emojiDoSetor(setor: string): string {
 
   return '📍';
 }
+
+export function ambienteDaUrl(params: URLSearchParams): 'producao' | 'homolog' {
+  return params.get('ambiente') === 'homolog' ? 'homolog' : 'producao';
+}

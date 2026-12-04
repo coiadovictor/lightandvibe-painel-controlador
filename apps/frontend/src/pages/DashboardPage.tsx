@@ -20,6 +20,7 @@ import { useState } from 'react';
 import { api } from '@/lib/api';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { TrocasNumeroCard } from '@/components/TrocasNumeroCard';
+import { AvisoSayuri } from '@/components/AvisoSayuri';
 import { useMetaSaude } from '@/hooks/useMetaSaude';
 import { MOTIVOS, avisoDaSayuri, emojiDoSetor, telefone } from '@/lib/sayuri';
 import type { AcessoSayuri, AmbienteSayuri, RelatorioSayuri, SayuriResposta, SessaoSayuri, TrocaNumero } from '@/types/api';
@@ -134,7 +135,7 @@ export function DashboardPage() {
         : { valor: 'Operando', detalhe: 'Meta e fluxo respondendo', tom: 'verde' as Tom, icone: CheckCircle2 };
 
   const doMesAnterior = (campo: 'atendidos' | 'holerites') => seis?.mensal.find((m) => m.mes === chaveMes(inicioAnterior))?.[campo];
-  const comparado = (v: number | null | undefined) => (v ? `em ${mesAnterior}: ${n(v)}` : undefined);
+  const comparado = (v: number | null | undefined) => (v == null ? undefined : `em ${mesAnterior}: ${n(v)}`);
 
   const meses = Array.from({ length: 6 }, (_, i) => new Date(agora.getFullYear(), agora.getMonth() - 5 + i, 1)).map((d) => ({
     rotulo: `${CURTOS[d.getMonth()]}/${String(d.getFullYear()).slice(2)}`,
@@ -147,6 +148,10 @@ export function DashboardPage() {
   const problemas = (conversasHoje ?? []).filter((s) => s.login_recusado || s.falha_entrega);
   const recentes = (acessos ?? []).slice(0, 5);
   const trocas = qTrocas.data?.length;
+  const dia = (d: Date) => d.toLocaleDateString('sv-SE');
+  const sufixo = ambiente === 'homolog' ? '?ambiente=homolog' : '';
+  const conversasDoMes = (problema: boolean) => `/logs?de=${dia(inicioMes)}&ate=${dia(hoje)}${problema ? '&problema=1' : ''}${ambiente === 'homolog' ? '&ambiente=homolog' : ''}`;
+  const conversasDeHoje = `/logs?problema=1${ambiente === 'homolog' ? '&ambiente=homolog' : ''}`;
 
   return (
     <div>
@@ -158,7 +163,9 @@ export function DashboardPage() {
         </select>
       </div>
 
-      {(qMes.isError || qMes.data?.disponivel === false) && (
+      <AvisoSayuri />
+
+      {!mes && !qMes.isLoading && (
         <div role="alert" className="mb-5 flex items-start gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-800">
           <TriangleAlert className="mt-0.5 h-5 w-5 shrink-0" />
           <span>Não foi possível carregar os indicadores agora. Os cartões mostram "—" até a consulta voltar.</span>
@@ -168,18 +175,18 @@ export function DashboardPage() {
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Indicador para="/meta" rotulo="Sayuri" valor={situacao.valor} detalhe={situacao.detalhe} icone={situacao.icone} tom={situacao.tom} destino="Saúde da Meta" />
         <Indicador
-          para="/relatorio"
+          para={`/relatorio${sufixo}`}
           rotulo="Colaboradores atendidos"
           valor={n(mes?.adocao.atendidos)}
           detalhe={mes ? [`${pct(mes.adocao.atendidos, mes.adocao.ativos_folha)} do quadro`, comparado(doMesAnterior('atendidos'))].filter(Boolean).join(' · ') : undefined}
           icone={Users}
           destino="Relatório"
         />
-        <Indicador para="/logs" rotulo="Conversas" valor={n(mes?.uso.sessoes)} detalhe={mes ? [`${n(mes.uso.mensagens)} mensagens`, comparado(anterior?.uso.sessoes)].filter(Boolean).join(' · ') : undefined} icone={MessagesSquare} tom="azul" destino="Conversas" />
-        <Indicador para="/relatorio" rotulo="Holerites entregues" valor={n(mes?.uso.holerites)} detalhe={mes ? comparado(doMesAnterior('holerites')) ?? 'em PDF, pelo WhatsApp' : undefined} icone={FileText} tom="verde" destino="Relatório" />
-        <Indicador para="/employees" rotulo="Novos no mês" valor={n(mes?.adocao.novos)} detalhe={mes ? `${n(mes.adocao.acumulado)} já usaram desde o início` : undefined} icone={UserPlus} tom="verde" destino="Funcionários" />
+        <Indicador para={conversasDoMes(false)} rotulo="Conversas" valor={n(mes?.uso.sessoes)} detalhe={mes ? [`${n(mes.uso.mensagens)} mensagens`, comparado(anterior?.uso.sessoes)].filter(Boolean).join(' · ') : undefined} icone={MessagesSquare} tom="azul" destino="Conversas" />
+        <Indicador para={`/relatorio${sufixo}`} rotulo="Holerites entregues" valor={n(mes?.uso.holerites)} detalhe={mes ? (doMesAnterior('holerites') ? comparado(doMesAnterior('holerites')) : 'em PDF, pelo WhatsApp') : undefined} icone={FileText} tom="verde" destino="Relatório" />
+        <Indicador para={`/employees${sufixo}`} rotulo="Novos no mês" valor={n(mes?.adocao.novos)} detalhe={mes ? `${n(mes.adocao.acumulado)} já usaram desde o início` : undefined} icone={UserPlus} tom="verde" destino="Funcionários" />
         <Indicador
-          para="/logs"
+          para={conversasDoMes(true)}
           rotulo="Login com sucesso"
           valor={mes ? pct(mes.login.sucesso, mes.login.tentativas) : '—'}
           detalhe={mes ? `${n(mes.login.tentativas)} tentativas · ${n(mes.login.nao_conseguiram)} ${mes.login.nao_conseguiram === 1 ? 'pessoa não entrou' : 'pessoas não entraram'}` : undefined}
@@ -188,12 +195,12 @@ export function DashboardPage() {
           destino="Conversas"
         />
         <Indicador
-          para="/logs"
+          para={conversasDoMes(true)}
           rotulo="Falhas de entrega"
           valor={n(mes?.entrega.falhas)}
           detalhe={mes ? `de ${n(mes.entrega.enviadas)} mensagens enviadas` : undefined}
           icone={Send}
-          tom={mes && mes.entrega.falhas > 0 ? 'vermelho' : 'verde'}
+          tom={!mes ? 'neutro' : mes.entrega.falhas > 0 ? 'vermelho' : 'verde'}
           destino="Conversas"
         />
         <a
@@ -207,7 +214,7 @@ export function DashboardPage() {
             </span>
           </div>
           <p className="mt-3 text-3xl font-semibold tracking-tight text-ink">{qTrocas.isError ? '—' : n(trocas)}</p>
-          <p className="mt-1 min-h-[1rem] text-xs text-ink-muted">{trocas === 1 ? 'pedido aguardando decisão' : 'pedidos aguardando decisão'}</p>
+          <p className="mt-1 min-h-[1rem] text-xs text-ink-muted">{trocas == null ? '' : trocas === 1 ? 'pedido aguardando decisão' : 'pedidos aguardando decisão'}</p>
           <span className="mt-4 inline-flex items-center gap-1 text-xs font-medium text-brand-700">
             Ver pedidos
             <ArrowRight className="h-3.5 w-3.5 transition group-hover:translate-x-0.5" />
@@ -216,7 +223,7 @@ export function DashboardPage() {
       </div>
 
       <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <Painel titulo="Colaboradores atendidos por mês" para="/relatorio" destino="Relatório">
+        <Painel titulo="Colaboradores atendidos por mês" para={`/relatorio${sufixo}`} destino="Relatório">
           {!seis ? (
             <Vazio>{qSeis.isLoading ? 'Carregando…' : 'Sem dados agora.'}</Vazio>
           ) : (
@@ -232,7 +239,7 @@ export function DashboardPage() {
           )}
         </Painel>
 
-        <Painel titulo="Precisa de atenção hoje" para="/logs" destino="Conversas">
+        <Painel titulo="Precisa de atenção hoje" para={conversasDeHoje} destino="Conversas">
           {!conversasHoje ? (
             <Vazio>{qHoje.isLoading ? 'Carregando…' : 'Sem dados agora.'}</Vazio>
           ) : problemas.length === 0 ? (
@@ -244,7 +251,7 @@ export function DashboardPage() {
             <ul className="divide-y divide-slate-100">
               {problemas.slice(0, 5).map((s) => (
                 <li key={`${s.celular}-${s.inicio}`}>
-                  <Link to="/logs" className="flex items-center justify-between gap-3 rounded py-2.5 text-sm hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500">
+                  <Link to={conversasDeHoje} className="flex items-center justify-between gap-3 rounded py-2.5 text-sm hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500">
                     <span className="min-w-0">
                       <span className="block truncate font-medium text-ink">{s.nome ?? telefone(s.celular)}</span>
                       <span className="block truncate text-xs text-rose-700">
@@ -260,7 +267,7 @@ export function DashboardPage() {
           )}
         </Painel>
 
-        <Painel titulo="Setores que mais usam no mês" para="/relatorio" destino="Relatório">
+        <Painel titulo="Setores que mais usam no mês" para={`/relatorio${sufixo}`} destino="Relatório">
           {!mes ? (
             <Vazio>{qMes.isLoading ? 'Carregando…' : 'Sem dados agora.'}</Vazio>
           ) : setores.length === 0 ? (
@@ -284,7 +291,7 @@ export function DashboardPage() {
           )}
         </Painel>
 
-        <Painel titulo="Últimos acessos" para="/employees" destino="Funcionários">
+        <Painel titulo="Últimos acessos" para={`/employees${sufixo}`} destino="Funcionários">
           {!acessos ? (
             <Vazio>{qAcessos.isLoading ? 'Carregando…' : 'Sem dados agora.'}</Vazio>
           ) : recentes.length === 0 ? (

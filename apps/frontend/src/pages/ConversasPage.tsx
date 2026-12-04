@@ -1,12 +1,13 @@
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { useSearchParams } from 'react-router-dom';
 import { AlertTriangle, ChevronDown, ChevronRight, FileText, KeyRound, RefreshCw, Search, XCircle } from 'lucide-react';
 import clsx from 'clsx';
 import { api } from '@/lib/api';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Card } from '@/components/ui/Card';
 import { LinhaDoTempo } from '@/components/LinhaDoTempo';
-import { MOTIVOS, emojiDoSetor, periodo, telefone, type Atalho } from '@/lib/sayuri';
+import { MOTIVOS, ambienteDaUrl, emojiDoSetor, periodo, telefone, type Atalho } from '@/lib/sayuri';
 import type { AmbienteSayuri, ItemConversa, SayuriResposta, SessaoSayuri } from '@/types/api';
 
 const ATALHOS: { id: Atalho; rotulo: string }[] = [
@@ -48,12 +49,14 @@ function Selos({ s }: { s: SessaoSayuri }) {
 }
 
 export function ConversasPage() {
-  const [ambiente, setAmbiente] = useState<AmbienteSayuri>('producao');
-  const [atalho, setAtalho] = useState<Atalho>('hoje');
-  const [deLivre, setDeLivre] = useState('');
-  const [ateLivre, setAteLivre] = useState('');
+  const [params] = useSearchParams();
+  const dataDaUrl = (nome: string) => (/^\d{4}-\d{2}-\d{2}$/.test(params.get(nome) ?? '') ? params.get(nome)! : '');
+  const [ambiente, setAmbiente] = useState<AmbienteSayuri>(() => ambienteDaUrl(params));
+  const [atalho, setAtalho] = useState<Atalho>(() => (dataDaUrl('de') && dataDaUrl('ate') ? 'livre' : 'hoje'));
+  const [deLivre, setDeLivre] = useState(() => dataDaUrl('de'));
+  const [ateLivre, setAteLivre] = useState(() => dataDaUrl('ate'));
   const [busca, setBusca] = useState('');
-  const [soProblema, setSoProblema] = useState(false);
+  const [soProblema, setSoProblema] = useState(() => params.get('problema') === '1');
   const [chaveAberta, setChaveAberta] = useState<string | null>(null);
   const [setoresAbertos, setSetoresAbertos] = useState<Set<string>>(new Set());
 

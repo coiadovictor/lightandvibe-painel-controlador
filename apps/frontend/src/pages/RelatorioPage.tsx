@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { useSearchParams } from 'react-router-dom';
 import { AlertTriangle, Printer } from 'lucide-react';
 import clsx from 'clsx';
 import { api } from '@/lib/api';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Card } from '@/components/ui/Card';
-import { MOTIVOS, periodoRelatorio, type AtalhoRelatorio } from '@/lib/sayuri';
+import { MOTIVOS, ambienteDaUrl, periodoRelatorio, type AtalhoRelatorio } from '@/lib/sayuri';
 import type { AmbienteSayuri, RelatorioSayuri, SayuriResposta } from '@/types/api';
 
 const ATALHOS: { id: AtalhoRelatorio; rotulo: string }[] = [
@@ -61,7 +62,8 @@ function Barras({ mensal }: { mensal: RelatorioSayuri['mensal'] }) {
 }
 
 export function RelatorioPage() {
-  const [ambiente, setAmbiente] = useState<AmbienteSayuri>('producao');
+  const [params] = useSearchParams();
+  const [ambiente, setAmbiente] = useState<AmbienteSayuri>(() => ambienteDaUrl(params));
   const [atalho, setAtalho] = useState<AtalhoRelatorio>('mes');
   const [deLivre, setDeLivre] = useState('');
   const [ateLivre, setAteLivre] = useState('');

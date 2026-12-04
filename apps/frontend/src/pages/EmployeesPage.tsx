@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { useSearchParams } from 'react-router-dom';
 import { AlertTriangle, Download, FileText, UserCheck, UserPlus, Users } from 'lucide-react';
 import clsx from 'clsx';
 import { api } from '@/lib/api';
@@ -8,7 +9,7 @@ import { Card } from '@/components/ui/Card';
 import { StatCard } from '@/components/ui/StatCard';
 import { DataTable } from '@/components/ui/DataTable';
 import { FichaModal } from '@/components/FichaModal';
-import { emojiDoSetor, periodoRelatorio, telefone, type AtalhoRelatorio } from '@/lib/sayuri';
+import { ambienteDaUrl, emojiDoSetor, periodoRelatorio, telefone, type AtalhoRelatorio } from '@/lib/sayuri';
 import type { AcessoSayuri, AmbienteSayuri, FichaRegistro, SayuriResposta } from '@/types/api';
 
 type Atalho = AtalhoRelatorio | 'tudo';
@@ -58,7 +59,8 @@ function baixarCsv(linhas: AcessoSayuri[]) {
 }
 
 export function EmployeesPage() {
-  const [ambiente, setAmbiente] = useState<AmbienteSayuri>('producao');
+  const [params] = useSearchParams();
+  const [ambiente, setAmbiente] = useState<AmbienteSayuri>(() => ambienteDaUrl(params));
   const [busca, setBusca] = useState('');
   const [setor, setSetor] = useState('');
   const [atalho, setAtalho] = useState<Atalho>('tudo');
