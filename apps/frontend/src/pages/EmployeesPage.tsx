@@ -28,28 +28,31 @@ const n = (v: number) => v.toLocaleString('pt-BR');
 const quando = (v?: string | null) => (v ? new Date(v).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '—');
 const semAcento = (v: string) => v.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 const tempo = (v?: string | null) => (v ? new Date(v).getTime() : 0);
+const tempoOuFim = (v?: string | null) => (v ? new Date(v).getTime() : Number.MAX_SAFE_INTEGER);
 
 function baixarCsv(linhas: AcessoSayuri[]) {
-  const celula = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
+  const aspas = (v: string) => `"${v.replace(/"/g, '""')}"`;
+  const celula = (v: string | number) => aspas(typeof v === 'string' && /^[=+\-@\t\r]/.test(v) ? `'${v}` : String(v));
+  const comoTexto = (v: string) => aspas(`="${v.replace(/"/g, '""')}"`);
   const corpo = [
-    ['Matrícula', 'Nome', 'Setor', 'Situação', 'Celular', 'Primeiro acesso', 'Último acesso', 'Conversas', 'Holerites'],
-    ...linhas.map((l) => [
-      l.matricula,
-      l.nome ?? '',
-      l.setor,
-      l.ativo ? 'Ativo' : 'Inativo',
-      l.celular ? telefone(l.celular) : '',
-      l.primeiro_acesso ? quando(l.primeiro_acesso) : '',
-      l.ultimo_acesso ? quando(l.ultimo_acesso) : '',
-      l.conversas,
-      l.holerites,
-    ]),
-  ]
-    .map((linha) => linha.map(celula).join(';'))
-    .join('\r\n');
+    ['Matrícula', 'Nome', 'Setor', 'Situação', 'Celular', 'Primeiro acesso', 'Último acesso', 'Conversas', 'Holerites'].map(celula).join(';'),
+    ...linhas.map((l) =>
+      [
+        comoTexto(l.matricula),
+        celula(l.nome ?? ''),
+        celula(l.setor),
+        celula(l.ativo ? 'Ativo' : 'Inativo'),
+        celula(l.celular ? telefone(l.celular) : ''),
+        celula(l.primeiro_acesso ? quando(l.primeiro_acesso) : ''),
+        celula(l.ultimo_acesso ? quando(l.ultimo_acesso) : ''),
+        celula(l.conversas),
+        celula(l.holerites),
+      ].join(';'),
+    ),
+  ].join('\r\n');
   const link = document.createElement('a');
-  link.href = URL.createObjectURL(new Blob(['﻿' + corpo], { type: 'text/csv;charset=utf-8' }));
-  link.download = `acessos-sayuri-${new Date().toISOString().slice(0, 10)}.csv`;
+  link.href = URL.createObjectURL(new Blob(['\ufeff' + corpo], { type: 'text/csv;charset=utf-8' }));
+  link.download = `acessos-sayuri-${new Date().toLocaleDateString('sv-SE')}.csv`;
   link.click();
   URL.revokeObjectURL(link.href);
 }
@@ -113,17 +116,18 @@ export function EmployeesPage() {
           });
     return [...filtradas].sort((a, b) =>
       ordem === 'nome'
-        ? (a.nome ?? '').localeCompare(b.nome ?? '', 'pt-BR')
+        ? (a.nome ?? '\uffff').localeCompare(b.nome ?? '\uffff', 'pt-BR') || a.matricula.localeCompare(b.matricula)
         : ordem === 'conversas'
           ? b.conversas - a.conversas
           : ordem === 'primeiro'
-            ? tempo(a.primeiro_acesso) - tempo(b.primeiro_acesso)
+            ? tempoOuFim(a.primeiro_acesso) - tempoOuFim(b.primeiro_acesso)
             : tempo(b.ultimo_acesso) - tempo(a.ultimo_acesso),
     );
   }, [noRecorte, atalho, criterio, ordem, de, ate, semFaixa]);
 
   const novos = semFaixa ? 0 : noRecorte.filter((t) => dentro(t.primeiro_acesso)).length;
   const comUltimo = semFaixa ? 0 : noRecorte.filter((t) => dentro(t.ultimo_acesso)).length;
+  const semNumero = indisponivel || semFaixa || atalho === 'tudo';
   const recorte = setor || busca.trim() ? 'no filtro aplicado' : 'desde o início';
 
   return (
@@ -131,10 +135,10 @@ export function EmployeesPage() {
       <PageHeader title="Funcionários" description="Quem já acessou a Sayuri pelo WhatsApp: primeiro e último acesso, conversas e holerites de cada colaborador." />
 
       <div className="mb-5 grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <StatCard label="Já acessaram" value={n(noRecorte.length)} icon={Users} loading={consulta.isLoading} hint={`colaboradores, ${recorte}`} />
+        <StatCard label="Já acessaram" value={indisponivel ? '—' : n(noRecorte.length)} icon={Users} loading={consulta.isLoading} hint={`colaboradores, ${recorte}`} />
         <StatCard
           label="Novos no período"
-          value={atalho === 'tudo' ? '—' : n(novos)}
+          value={semNumero ? '—' : n(novos)}
           icon={UserPlus}
           tone="green"
           loading={consulta.isLoading}
@@ -142,7 +146,7 @@ export function EmployeesPage() {
         />
         <StatCard
           label={ateHoje ? 'Ativos no período' : 'Último acesso no período'}
-          value={atalho === 'tudo' ? '—' : n(comUltimo)}
+          value={semNumero ? '—' : n(comUltimo)}
           icon={UserCheck}
           tone="blue"
           loading={consulta.isLoading}
@@ -232,56 +236,60 @@ export function EmployeesPage() {
         </div>
       )}
 
-      <p className="mb-2 text-sm text-ink-muted">
-        {n(linhas.length)} {linhas.length === 1 ? 'colaborador' : 'colaboradores'} na lista
-      </p>
-      <div className="overflow-x-auto">
-        <DataTable
-          loading={consulta.isLoading}
-          rows={linhas}
-          rowKey={(r) => r.matricula}
-          empty="Nenhum colaborador com esses filtros."
-          columns={[
-            {
-              key: 'nome',
-              header: 'Colaborador',
-              render: (r) => (
-                <div>
-                  <p className="font-medium text-ink">
-                    {r.nome ?? 'Sem nome no cadastro'}
-                    {!r.ativo && <span className="ml-2 rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-normal text-ink-muted">inativo</span>}
-                  </p>
-                  <p className="text-xs text-ink-muted">Matrícula {r.matricula}</p>
-                </div>
-              ),
-            },
-            { key: 'setor', header: 'Setor', render: (r) => `${emojiDoSetor(r.setor)} ${r.setor}` },
-            { key: 'celular', header: 'Celular', render: (r) => <span className="whitespace-nowrap">{r.celular ? telefone(r.celular) : '—'}</span> },
-            { key: 'primeiro', header: 'Primeiro acesso', render: (r) => <span className="whitespace-nowrap">{quando(r.primeiro_acesso)}</span> },
-            { key: 'ultimo', header: 'Último acesso', render: (r) => <span className="whitespace-nowrap">{quando(r.ultimo_acesso)}</span> },
-            { key: 'conversas', header: 'Conversas', render: (r) => n(r.conversas) },
-            { key: 'holerites', header: 'Holerites', render: (r) => n(r.holerites) },
-            {
-              key: 'ficha',
-              header: '',
-              render: (r) =>
-                ambiente === 'producao' ? (
-                  <button
-                    onClick={() => setFichaMatricula(r.matricula)}
-                    className="flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-brand-200 px-2.5 py-1 text-xs text-brand-700 transition-colors hover:bg-brand-50"
-                    title="Ver Ficha de Registro"
-                  >
-                    <FileText className="h-3.5 w-3.5" />
-                    Ficha
-                  </button>
-                ) : null,
-            },
-          ]}
-        />
-      </div>
-      <p className="mt-3 text-xs text-ink-muted">
-        Cada colaborador aparece uma vez, com o celular mais recente. Conversas contam as que tiveram login concluído; holerites em PDF são contados desde 04/12/2026.
-      </p>
+      {!indisponivel && (
+        <>
+          <p className="mb-2 text-sm text-ink-muted">
+            {n(linhas.length)} {linhas.length === 1 ? 'colaborador' : 'colaboradores'} na lista
+          </p>
+          <div className="overflow-x-auto">
+            <DataTable
+              loading={consulta.isLoading}
+              rows={linhas}
+              rowKey={(r) => r.matricula}
+              empty="Nenhum colaborador com esses filtros."
+              columns={[
+                {
+                  key: 'nome',
+                  header: 'Colaborador',
+                  render: (r) => (
+                    <div>
+                      <p className="font-medium text-ink">
+                        {r.nome ?? 'Sem nome no cadastro'}
+                        {!r.ativo && <span className="ml-2 rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-normal text-ink-muted">inativo</span>}
+                      </p>
+                      <p className="text-xs text-ink-muted">Matrícula {r.matricula}</p>
+                    </div>
+                  ),
+                },
+                { key: 'setor', header: 'Setor', render: (r) => `${emojiDoSetor(r.setor)} ${r.setor}` },
+                { key: 'celular', header: 'Celular', render: (r) => <span className="whitespace-nowrap">{r.celular ? telefone(r.celular) : '—'}</span> },
+                { key: 'primeiro', header: 'Primeiro acesso', render: (r) => <span className="whitespace-nowrap">{quando(r.primeiro_acesso)}</span> },
+                { key: 'ultimo', header: 'Último acesso', render: (r) => <span className="whitespace-nowrap">{quando(r.ultimo_acesso)}</span> },
+                { key: 'conversas', header: 'Conversas', render: (r) => n(r.conversas) },
+                { key: 'holerites', header: 'Holerites', render: (r) => n(r.holerites) },
+                {
+                  key: 'ficha',
+                  header: '',
+                  render: (r) =>
+                    ambiente === 'producao' ? (
+                      <button
+                        onClick={() => setFichaMatricula(r.matricula)}
+                        className="flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-brand-200 px-2.5 py-1 text-xs text-brand-700 transition-colors hover:bg-brand-50"
+                        title="Ver Ficha de Registro"
+                      >
+                        <FileText className="h-3.5 w-3.5" />
+                        Ficha
+                      </button>
+                    ) : null,
+                },
+              ]}
+            />
+          </div>
+          <p className="mt-3 text-xs text-ink-muted">
+            Cada colaborador aparece uma vez, com o celular mais recente. Conversas contam as que tiveram login concluído; holerites em PDF são contados desde 04/12/2026.
+          </p>
+        </>
+      )}
 
       {fichaMatricula && loadingFicha && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
