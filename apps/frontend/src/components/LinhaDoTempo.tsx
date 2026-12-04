@@ -77,7 +77,7 @@ function Login({ m }: { m: ItemConversa }) {
       </p>
       {m.motivo === 'matricula_inexistente' && (
         <p className="mt-1">
-          Matrícula informada: <span className="font-mono">{m.matricula_informada ?? '—'}</span>.{' '}
+          A matrícula digitada não existe no cadastro e não é exibida.{' '}
           <Link to="/employees" className="underline">
             Buscar o funcionário
           </Link>
@@ -93,7 +93,7 @@ function Login({ m }: { m: ItemConversa }) {
           Matrícula {m.matricula_informada}. Senha atual gravada em {e.senha_gravada_em ? dia(e.senha_gravada_em) : 'data desconhecida'}.
         </p>
       )}
-      {recusado && (e.recusas_15min ?? 0) > 1 && <p className="mt-1">{e.recusas_15min} recusas nos 15 minutos anteriores (bloqueia na quinta).</p>}
+      {recusado && (e.recusas_15min ?? 0) > 1 && <p className="mt-1">{e.recusas_15min} recusas deste celular nos 15 minutos anteriores (com 5, as próximas tentativas são bloqueadas).</p>}
     </div>
   );
 }

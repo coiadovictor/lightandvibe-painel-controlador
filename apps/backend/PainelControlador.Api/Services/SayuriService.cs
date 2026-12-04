@@ -12,7 +12,7 @@ public interface ISayuriService
     Task<SayuriResultado> EventosContaAsync(string ambiente, int limite, CancellationToken ct);
 }
 
-public class SayuriService(IHttpClientFactory factory) : ISayuriService
+public class SayuriService(IHttpClientFactory factory, ILogger<SayuriService> logger) : ISayuriService
 {
     private static readonly SayuriResultado Indisponivel = new(false, "Não foi possível consultar as conversas agora.", null);
 
@@ -32,12 +32,17 @@ public class SayuriService(IHttpClientFactory factory) : ISayuriService
         {
             using var conteudo = new StringContent(JsonSerializer.Serialize(corpo), Encoding.UTF8, "application/json");
             using var resposta = await client.PostAsync("rpc/" + funcao, conteudo, ct);
-            if (!resposta.IsSuccessStatusCode) return Indisponivel;
+            if (!resposta.IsSuccessStatusCode)
+            {
+                logger.LogWarning("Supabase {Ambiente} respondeu {Status} em rpc/{Funcao}", ambiente, (int)resposta.StatusCode, funcao);
+                return Indisponivel;
+            }
             using var doc = JsonDocument.Parse(await resposta.Content.ReadAsStringAsync(ct));
             return new SayuriResultado(true, null, doc.RootElement.Clone());
         }
         catch (Exception ex) when (ex is HttpRequestException or JsonException || (ex is TaskCanceledException && !ct.IsCancellationRequested))
         {
+            logger.LogWarning("Falha ao consultar rpc/{Funcao} no Supabase {Ambiente}: {Tipo}", funcao, ambiente, ex.GetType().Name);
             return Indisponivel;
         }
     }

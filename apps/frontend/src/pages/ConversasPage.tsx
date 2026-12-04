@@ -54,7 +54,7 @@ export function ConversasPage() {
   const [ateLivre, setAteLivre] = useState('');
   const [busca, setBusca] = useState('');
   const [soProblema, setSoProblema] = useState(false);
-  const [aberta, setAberta] = useState<SessaoSayuri | null>(null);
+  const [chaveAberta, setChaveAberta] = useState<string | null>(null);
 
   const faixa = periodo(atalho, deLivre, ateLivre);
   const de = faixa?.de.toISOString();
@@ -67,6 +67,11 @@ export function ConversasPage() {
     refetchInterval: incluiHoje ? 30_000 : false,
     queryFn: async () => (await api.get<SayuriResposta<SessaoSayuri[]>>('/sayuri/conversas', { params: { ambiente, de, ate } })).data,
   });
+
+  const aberta = useMemo(
+    () => (chaveAberta ? (conversas.data?.dados ?? []).find((s) => chave(s) === chaveAberta) ?? null : null),
+    [conversas.data, chaveAberta],
+  );
 
   const mensagens = useQuery({
     queryKey: ['sayuri-mensagens', ambiente, aberta?.celular, aberta?.inicio, aberta?.fim],
@@ -107,7 +112,7 @@ export function ConversasPage() {
   const variosDias = atalho !== 'hoje' && atalho !== 'ontem';
 
   const trocar = (acao: () => void) => {
-    setAberta(null);
+    setChaveAberta(null);
     acao();
   };
 
@@ -205,8 +210,8 @@ export function ConversasPage() {
                   <li key={chave(s)}>
                     <button
                       type="button"
-                      onClick={() => setAberta(s)}
-                      className={clsx('w-full px-4 py-2.5 text-left hover:bg-slate-50', aberta && chave(aberta) === chave(s) && 'bg-brand-50')}
+                      onClick={() => setChaveAberta(chave(s))}
+                      className={clsx('w-full px-4 py-2.5 text-left hover:bg-slate-50', chaveAberta === chave(s) && 'bg-brand-50')}
                     >
                       <span className="flex items-baseline justify-between gap-3">
                         <span className="truncate text-sm font-medium text-ink">{s.nome ?? telefone(s.celular)}</span>
