@@ -33,14 +33,21 @@ public class SayuriController(ISayuriService sayuri) : ControllerBase
         return Ok(await sayuri.EventosContaAsync(ambiente!, Limite(limite), ct));
     }
 
+    [HttpGet("relatorio")]
+    public async Task<IActionResult> Relatorio([FromQuery] string? ambiente, [FromQuery] DateTimeOffset? de, [FromQuery] DateTimeOffset? ate, [FromQuery] string? setor, CancellationToken ct)
+    {
+        if (Erro(ambiente, de, ate, 366) is { } erro) return erro;
+        return Ok(await sayuri.RelatorioAsync(ambiente!, de!.Value, ate!.Value, string.IsNullOrWhiteSpace(setor) ? null : setor.Trim(), ct));
+    }
+
     public static int Limite(int pedido) => pedido <= 0 ? 20 : Math.Min(pedido, 100);
 
-    private BadRequestObjectResult? Erro(string? ambiente, DateTimeOffset? de, DateTimeOffset? ate)
+    private BadRequestObjectResult? Erro(string? ambiente, DateTimeOffset? de, DateTimeOffset? ate, int maximoDias = 92)
     {
         if (!Ambientes.Contains(ambiente)) return BadRequest(new { message = "Ambiente deve ser producao ou homolog." });
         if (de is null || ate is null) return BadRequest(new { message = "Informe o período (de e ate)." });
         if (de >= ate) return BadRequest(new { message = "O início do período deve ser anterior ao fim." });
-        if (ate - de > TimeSpan.FromDays(92)) return BadRequest(new { message = "O período máximo é de 92 dias." });
+        if (ate - de > TimeSpan.FromDays(maximoDias)) return BadRequest(new { message = $"O período máximo é de {maximoDias} dias." });
         return null;
     }
 }

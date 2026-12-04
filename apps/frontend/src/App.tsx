@@ -9,6 +9,7 @@ import { IntegracoesPage } from './pages/IntegracoesPage';
 import { EnvironmentLogsPage } from './pages/EnvironmentLogsPage';
 import { SqlPage } from './pages/SqlPage';
 import { MetaSaudePage } from './pages/MetaSaudePage';
+import { RelatorioPage } from './pages/RelatorioPage';
 import { LoginPage } from './pages/LoginPage';
 import { useAuth } from './contexts/AuthContext';
 import type { ReactNode } from 'react';
@@ -42,6 +43,7 @@ export default function App() {
         <Route path="/ambiente-logs" element={<EnvironmentLogsPage />} />
         <Route path="/sql" element={<SqlPage />} />
         <Route path="/meta" element={<MetaSaudePage />} />
+        <Route path="/relatorio" element={<RelatorioPage />} />
         <Route path="/profile" element={<ProfilePage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>

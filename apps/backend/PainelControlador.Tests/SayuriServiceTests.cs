@@ -98,6 +98,31 @@ public class SayuriServiceTests
     }
 
     [Fact]
+    public async Task Relatorio_EnviaPeriodoESetor()
+    {
+        var (svc, prod, _) = Montar(_ => Json("""{"adocao":{"atendidos":3}}"""));
+
+        var r = await svc.RelatorioAsync("producao", De, Ate, "RECURSOS HUMANOS", CancellationToken.None);
+
+        Assert.Equal("/rest/v1/rpc/sayuri_relatorio", prod.Requests[0].RequestUri!.AbsolutePath);
+        using var corpo = JsonDocument.Parse(prod.Bodies[0]);
+        Assert.Equal("RECURSOS HUMANOS", corpo.RootElement.GetProperty("p_setor").GetString());
+        Assert.Equal(De, corpo.RootElement.GetProperty("p_de").GetDateTimeOffset());
+        Assert.Equal(3, r.Dados!.Value.GetProperty("adocao").GetProperty("atendidos").GetInt32());
+    }
+
+    [Fact]
+    public async Task Relatorio_SemSetorEnviaNulo()
+    {
+        var (svc, prod, _) = Montar(_ => Json("{}"));
+
+        await svc.RelatorioAsync("producao", De, Ate, null, CancellationToken.None);
+
+        using var corpo = JsonDocument.Parse(prod.Bodies[0]);
+        Assert.Equal(JsonValueKind.Null, corpo.RootElement.GetProperty("p_setor").ValueKind);
+    }
+
+    [Fact]
     public async Task Supabase500_DevolveIndisponivelComMensagem()
     {
         var (svc, _, _) = Montar(_ => Json("""{"message":"relation sayuri_evento does not exist"}""", HttpStatusCode.InternalServerError));

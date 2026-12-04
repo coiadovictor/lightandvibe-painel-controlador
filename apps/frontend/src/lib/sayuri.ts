@@ -16,6 +16,24 @@ export function telefone(celular: string) {
   return d;
 }
 
+export type AtalhoRelatorio = 'mes' | 'mes_passado' | '3m' | 'ano' | 'livre';
+
+export function periodoRelatorio(atalho: AtalhoRelatorio, deLivre: string, ateLivre: string): { de: Date; ate: Date } | null {
+  const agora = new Date();
+  const amanha = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate() + 1);
+  if (atalho === 'mes') return { de: new Date(agora.getFullYear(), agora.getMonth(), 1), ate: amanha };
+  if (atalho === 'mes_passado') return { de: new Date(agora.getFullYear(), agora.getMonth() - 1, 1), ate: new Date(agora.getFullYear(), agora.getMonth(), 1) };
+  if (atalho === '3m') return { de: new Date(agora.getFullYear(), agora.getMonth() - 2, 1), ate: amanha };
+  if (atalho === 'ano') return { de: new Date(agora.getFullYear(), 0, 1), ate: amanha };
+  if (!deLivre || !ateLivre) return null;
+  const de = new Date(`${deLivre}T00:00:00`);
+  const fim = new Date(`${ateLivre}T00:00:00`);
+  const ate = new Date(fim.getFullYear(), fim.getMonth(), fim.getDate() + 1);
+  if (Number.isNaN(de.getTime()) || Number.isNaN(ate.getTime()) || de >= ate) return null;
+  if (ate.getTime() - de.getTime() > 366 * 86_400_000) return null;
+  return { de, ate };
+}
+
 export type Atalho = 'hoje' | 'ontem' | '7d' | '30d' | 'livre';
 
 const inicioDoDia = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
