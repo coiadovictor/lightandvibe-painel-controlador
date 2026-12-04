@@ -64,11 +64,23 @@ public class SayuriControllerTests : IClassFixture<CustomWebApplicationFactory>
     }
 
     [Fact]
-    public async Task IntervaloMaiorQue92Dias_400()
+    public async Task Conversas_AceitaDeJunhoADezembro()
+    {
+        var fake = new Fake();
+        var junho = new DateTimeOffset(2026, 6, 1, 0, 0, 0, TimeSpan.FromHours(-3));
+
+        var r = await new SayuriController(fake).Conversas("producao", junho, junho.AddMonths(7), CancellationToken.None);
+
+        Assert.IsType<OkObjectResult>(r);
+        Assert.Equal(1, fake.Chamadas);
+    }
+
+    [Fact]
+    public async Task IntervaloMaiorQue366Dias_400()
     {
         var fake = new Fake();
 
-        var r = await new SayuriController(fake).Conversas("producao", De, De.AddDays(93), CancellationToken.None);
+        var r = await new SayuriController(fake).Conversas("producao", De, De.AddDays(367), CancellationToken.None);
 
         Assert.IsType<BadRequestObjectResult>(r);
         Assert.Equal(0, fake.Chamadas);

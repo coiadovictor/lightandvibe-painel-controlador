@@ -49,7 +49,7 @@ export function periodo(atalho: Atalho, deLivre: string, ateLivre: string): { de
   const de = new Date(`${deLivre}T00:00:00`);
   const ate = somaDias(new Date(`${ateLivre}T00:00:00`), 1);
   if (Number.isNaN(de.getTime()) || Number.isNaN(ate.getTime()) || de >= ate) return null;
-  if (ate.getTime() - de.getTime() > 92 * 86_400_000) return null;
+  if (ate.getTime() - de.getTime() > 366 * 86_400_000) return null;
   return { de, ate };
 }
 

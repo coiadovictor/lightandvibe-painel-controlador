@@ -36,7 +36,7 @@ public class SayuriController(ISayuriService sayuri) : ControllerBase
     [HttpGet("relatorio")]
     public async Task<IActionResult> Relatorio([FromQuery] string? ambiente, [FromQuery] DateTimeOffset? de, [FromQuery] DateTimeOffset? ate, [FromQuery] string? setor, CancellationToken ct)
     {
-        if (Erro(ambiente, de, ate, 366) is { } erro) return erro;
+        if (Erro(ambiente, de, ate) is { } erro) return erro;
         return Ok(await sayuri.RelatorioAsync(ambiente!, de!.Value, ate!.Value, string.IsNullOrWhiteSpace(setor) ? null : setor.Trim(), ct));
     }
 
@@ -49,7 +49,7 @@ public class SayuriController(ISayuriService sayuri) : ControllerBase
 
     public static int Limite(int pedido) => pedido <= 0 ? 20 : Math.Min(pedido, 100);
 
-    private BadRequestObjectResult? Erro(string? ambiente, DateTimeOffset? de, DateTimeOffset? ate, int maximoDias = 92)
+    private BadRequestObjectResult? Erro(string? ambiente, DateTimeOffset? de, DateTimeOffset? ate, int maximoDias = 366)
     {
         if (!Ambientes.Contains(ambiente)) return BadRequest(new { message = "Ambiente deve ser producao ou homolog." });
         if (de is null || ate is null) return BadRequest(new { message = "Informe o período (de e ate)." });
