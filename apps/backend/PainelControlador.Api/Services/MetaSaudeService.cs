@@ -105,7 +105,7 @@ public class MetaSaudeService(HttpClient http, MetaOptions opts) : IMetaSaudeSer
         return new Chamada(null, erro is null ? $"A Meta respondeu {(int)resposta.StatusCode} sem detalhes." : ErroDaGraph(erro.Value), true, ms);
     }
 
-    private static string ErroDaGraph(JsonElement erro) => (Inteiro(erro, "code"), Inteiro(erro, "error_subcode")) switch
+    internal static string ErroDaGraph(JsonElement erro) => (Inteiro(erro, "code"), Inteiro(erro, "error_subcode")) switch
     {
         (190, _) => "Token da Meta inválido ou expirado.",
         (100, 33) => "O token do painel não enxerga esta conta.",
