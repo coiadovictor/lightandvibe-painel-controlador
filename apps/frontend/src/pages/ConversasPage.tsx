@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { AlertTriangle, FileText, KeyRound, RefreshCw, Search, XCircle } from 'lucide-react';
+import { AlertTriangle, ChevronDown, ChevronRight, FileText, KeyRound, RefreshCw, Search, XCircle } from 'lucide-react';
 import clsx from 'clsx';
 import { api } from '@/lib/api';
 import { PageHeader } from '@/components/ui/PageHeader';
@@ -55,6 +55,7 @@ export function ConversasPage() {
   const [busca, setBusca] = useState('');
   const [soProblema, setSoProblema] = useState(false);
   const [chaveAberta, setChaveAberta] = useState<string | null>(null);
+  const [setoresAbertos, setSetoresAbertos] = useState<Set<string>>(new Set());
 
   const faixa = periodo(atalho, deLivre, ateLivre);
   const de = faixa?.de.toISOString();
@@ -110,6 +111,14 @@ export function ConversasPage() {
   const total = grupos.reduce((n, [, l]) => n + l.length, 0);
   const indisponivel = conversas.isError || conversas.data?.disponivel === false;
   const variosDias = atalho !== 'hoje' && atalho !== 'ontem';
+
+  const filtrando = busca.trim() !== '' || soProblema;
+  const alternarSetor = (setor: string) =>
+    setSetoresAbertos((antes) => {
+      const depois = new Set(antes);
+      if (!depois.delete(setor)) depois.add(setor);
+      return depois;
+    });
 
   const trocar = (acao: () => void) => {
     setChaveAberta(null);
@@ -192,52 +201,67 @@ export function ConversasPage() {
       )}
 
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-5">
-        <div className="space-y-4 xl:col-span-2">
+        <div className="space-y-2 xl:col-span-2">
           {conversas.isLoading && <p className="text-sm text-ink-muted">Carregando…</p>}
           {!conversas.isLoading && !indisponivel && faixa && total === 0 && (
             <Card>
               <p className="text-sm text-ink-muted">{busca || soProblema ? 'Nenhuma conversa com esse filtro.' : 'Nenhuma conversa no período.'}</p>
             </Card>
           )}
-          {grupos.map(([setor, lista]) => (
-            <Card key={setor} className="p-0">
-              <div className="flex items-center justify-between border-b border-slate-100 px-4 py-2.5">
-                <h2 className="text-sm font-semibold text-ink">
-                  <span className="mr-2" aria-hidden="true">
-                    {emojiDoSetor(setor)}
+          {grupos.map(([setor, lista]) => {
+            const aberto = filtrando || setoresAbertos.has(setor) || lista.some((s) => chave(s) === chaveAberta);
+            const problemas = lista.filter((s) => s.login_recusado || s.falha_entrega).length;
+            return (
+              <div key={setor} className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+                <button
+                  type="button"
+                  aria-expanded={aberto}
+                  onClick={() => alternarSetor(setor)}
+                  className="flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left hover:bg-slate-50"
+                >
+                  <span className="flex min-w-0 items-center gap-2 text-sm font-semibold text-ink">
+                    {aberto ? <ChevronDown className="h-4 w-4 shrink-0 text-ink-muted" /> : <ChevronRight className="h-4 w-4 shrink-0 text-ink-muted" />}
+                    <span aria-hidden="true">{emojiDoSetor(setor)}</span>
+                    <span className="truncate">{setor}</span>
                   </span>
-                  {setor}
-                </h2>
-                <span className="text-xs text-ink-muted">{lista.length === 1 ? '1 conversa' : `${lista.length} conversas`}</span>
+                  <span className="flex shrink-0 items-center gap-2 text-xs text-ink-muted">
+                    {problemas > 0 && (
+                      <span className="rounded-full bg-amber-100 px-2 py-0.5 font-medium text-amber-800">{problemas} com problema</span>
+                    )}
+                    {lista.length === 1 ? '1 conversa' : `${lista.length} conversas`}
+                  </span>
+                </button>
+                {aberto && (
+                  <ul className="divide-y divide-slate-100 border-t border-slate-100">
+                    {lista.map((s) => (
+                      <li key={chave(s)}>
+                        <button
+                          type="button"
+                          onClick={() => setChaveAberta(chave(s))}
+                          className={clsx('w-full px-4 py-2.5 text-left hover:bg-slate-50', chaveAberta === chave(s) && 'bg-brand-50')}
+                        >
+                          <span className="flex items-baseline justify-between gap-3">
+                            <span className="truncate text-sm font-medium text-ink">{s.nome ?? telefone(s.celular)}</span>
+                            <span className="shrink-0 text-xs text-ink-muted">
+                              {variosDias ? `${diaCurto(s.inicio)} ` : ''}
+                              {horaCurta(s.inicio)}–{horaCurta(s.fim)}
+                            </span>
+                          </span>
+                          <span className="mt-0.5 block text-xs text-ink-muted">
+                            {s.matricula ? `mat. ${s.matricula} · ` : ''}
+                            {telefone(s.celular)} · {s.mensagens} {s.mensagens === 1 ? 'mensagem' : 'mensagens'}
+                          </span>
+                          <span className="mt-1.5 block">
+                            <Selos s={s} />
+                          </span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </div>
-              <ul className="divide-y divide-slate-100">
-                {lista.map((s) => (
-                  <li key={chave(s)}>
-                    <button
-                      type="button"
-                      onClick={() => setChaveAberta(chave(s))}
-                      className={clsx('w-full px-4 py-2.5 text-left hover:bg-slate-50', chaveAberta === chave(s) && 'bg-brand-50')}
-                    >
-                      <span className="flex items-baseline justify-between gap-3">
-                        <span className="truncate text-sm font-medium text-ink">{s.nome ?? telefone(s.celular)}</span>
-                        <span className="shrink-0 text-xs text-ink-muted">
-                          {variosDias ? `${diaCurto(s.inicio)} ` : ''}
-                          {horaCurta(s.inicio)}–{horaCurta(s.fim)}
-                        </span>
-                      </span>
-                      <span className="mt-0.5 block text-xs text-ink-muted">
-                        {s.matricula ? `mat. ${s.matricula} · ` : ''}
-                        {telefone(s.celular)} · {s.mensagens} {s.mensagens === 1 ? 'mensagem' : 'mensagens'}
-                      </span>
-                      <span className="mt-1.5 block">
-                        <Selos s={s} />
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </Card>
-          ))}
+            );
+          })}
         </div>
 
         <div className="xl:col-span-3">
