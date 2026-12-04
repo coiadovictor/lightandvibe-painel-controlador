@@ -87,7 +87,7 @@ function CartaoAmbiente({ a, desatualizado }: { a: MetaAmbiente; desatualizado: 
               </Campo>
               <Campo nome="Conexão">{rotulo(CONEXAO, a.numero.conexao)}</Campo>
               <Campo nome="Qualidade">{rotulo(QUALIDADE, a.numero.qualidade)}</Campo>
-              <Campo nome="Limite">{a.numero.limite ?? '—'}</Campo>
+              {a.numero.limite && <Campo nome="Limite">{a.numero.limite}</Campo>}
             </>
           )}
           {a.conta && (
