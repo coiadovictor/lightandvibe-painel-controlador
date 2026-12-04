@@ -171,6 +171,74 @@ public class MetaPerfilServiceTests
         Assert.Contains(m.Log.Linhas, l => l.Contains("painel_perfil_registrar"));
     }
 
+    [Fact]
+    public async Task Alterar_PedidoCanceladoDepoisDeAMetaAceitar_AindaGravaHistorico()
+    {
+        using var cts = new CancellationTokenSource();
+        var m = Montar(r =>
+        {
+            if (r.Method == HttpMethod.Get) return Json(r.RequestUri!.AbsolutePath.EndsWith("whatsapp_business_profile") ? PerfilAtual : Numero);
+            cts.Cancel();
+            return Json("""{"success":true}""");
+        });
+
+        var r = await m.Svc.AlterarAsync("producao", "victor", So(recado: "B"), cts.Token);
+
+        Assert.True(r.Ok);
+        Assert.True(r.HistoricoGravado);
+        Assert.Single(m.Banco.Requests);
+    }
+
+    [Fact]
+    public async Task Foto_PedidoCanceladoDepoisDeAMetaAceitar_AindaGravaHistorico()
+    {
+        using var cts = new CancellationTokenSource();
+        var m = Montar(r =>
+        {
+            if (r.Method == HttpMethod.Post && r.RequestUri!.AbsolutePath.EndsWith("whatsapp_business_profile")) cts.Cancel();
+            return MetaComUpload()(r);
+        });
+
+        var r = await m.Svc.TrocarFotoAsync("producao", "victor", "x.png", Png, cts.Token);
+
+        Assert.True(r.Ok);
+        Assert.Single(m.Banco.Requests);
+    }
+
+    [Fact]
+    public async Task Alterar_HistoricoEstouraErroInesperado_DevolveOkComAvisoELogSemToken()
+    {
+        var m = Montar(banco: _ => throw new InvalidOperationException("falha interna " + Token));
+
+        var r = await m.Svc.AlterarAsync("homolog", "victor", So(recado: "B"), CancellationToken.None);
+
+        Assert.True(r.Ok);
+        Assert.False(r.HistoricoGravado);
+        Assert.Contains(m.Log.Linhas, l => l.Contains("painel_perfil_registrar") && l.Contains("recado") && !l.Contains(Token));
+    }
+
+    [Fact]
+    public async Task Alterar_BancoNaoGravouNenhumaLinha_AvisaQueNaoFicouRegistrado()
+    {
+        var m = Montar(banco: _ => Json("0"));
+
+        var r = await m.Svc.AlterarAsync("homolog", "victor", So(recado: "B"), CancellationToken.None);
+
+        Assert.True(r.Ok);
+        Assert.False(r.HistoricoGravado);
+    }
+
+    [Fact]
+    public async Task Alterar_EspacoSobrandoNoValorDaMeta_NaoContaComoMudanca()
+    {
+        var m = Montar(r => Json(r.RequestUri!.AbsolutePath.EndsWith("whatsapp_business_profile") ? """{"data":[{"about":"A  ","description":" Desc"}]}""" : Numero));
+
+        var r = await m.Svc.AlterarAsync("homolog", "victor", So(recado: "A", descricao: "Desc"), CancellationToken.None);
+
+        Assert.True(r.Ok);
+        Assert.Empty(m.Posts);
+    }
+
     public static IEnumerable<object[]> Invalidos() =>
     [
         [So(recado: " ")],

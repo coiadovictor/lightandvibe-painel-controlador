@@ -71,7 +71,7 @@ public class MetaPerfilService(HttpClient http, MetaOptions opts, SupabaseRestCl
         var mudancas = new List<Mudanca>();
         void Compara(string campo, string naMeta, string? novo, string? anterior)
         {
-            if (novo is not null && novo != (anterior ?? "")) mudancas.Add(new Mudanca(campo, naMeta, novo, anterior, novo));
+            if (novo is not null && novo != (anterior ?? "").Trim()) mudancas.Add(new Mudanca(campo, naMeta, novo, anterior, novo));
         }
         Compara("recado", "about", a.Recado, atual.Recado);
         Compara("descricao", "description", a.Descricao, atual.Descricao);
@@ -84,10 +84,10 @@ public class MetaPerfilService(HttpClient http, MetaOptions opts, SupabaseRestCl
 
         var corpo = new Dictionary<string, object> { ["messaging_product"] = "whatsapp" };
         foreach (var m in mudancas) corpo[m.NaMeta] = m.Valor;
-        var envio = await EnviarAsync(Post($"{id}/whatsapp_business_profile", corpo), ct);
+        var envio = await EnviarAsync(Post($"{id}/whatsapp_business_profile", corpo), CancellationToken.None);
         if (envio.Erro is not null) return Falha(envio.Erro);
 
-        return await ConcluirAsync(ambiente, usuario, mudancas, ct);
+        return await ConcluirAsync(ambiente, usuario, mudancas);
     }
 
     public async Task<MetaPerfilResultado> TrocarFotoAsync(string ambiente, string usuario, string nomeArquivo, byte[] conteudo, CancellationToken ct)
@@ -112,11 +112,11 @@ public class MetaPerfilService(HttpClient http, MetaOptions opts, SupabaseRestCl
         if (enviado.Erro is not null) return Falha(enviado.Erro);
         if (Texto(enviado.Corpo, "h") is not { } handle) return Falha("A Meta não confirmou o envio da imagem.");
 
-        var aplicado = await EnviarAsync(Post($"{id}/whatsapp_business_profile", new Dictionary<string, object> { ["messaging_product"] = "whatsapp", ["profile_picture_handle"] = handle }), ct);
+        var aplicado = await EnviarAsync(Post($"{id}/whatsapp_business_profile", new Dictionary<string, object> { ["messaging_product"] = "whatsapp", ["profile_picture_handle"] = handle }), CancellationToken.None);
         if (aplicado.Erro is not null) return Falha(aplicado.Erro);
 
         var descricao = $"{nome} ({conteudo.Length} bytes, sha256 {Convert.ToHexString(SHA256.HashData(conteudo)).ToLowerInvariant()})";
-        return await ConcluirAsync(ambiente, usuario, [new Mudanca("foto", "profile_picture_handle", handle, null, descricao)], ct);
+        return await ConcluirAsync(ambiente, usuario, [new Mudanca("foto", "profile_picture_handle", handle, null, descricao)]);
     }
 
     public async Task<JsonElement?> HistoricoAsync(string ambiente, int limite, CancellationToken ct)
@@ -133,26 +133,30 @@ public class MetaPerfilService(HttpClient http, MetaOptions opts, SupabaseRestCl
         }
     }
 
-    private async Task<MetaPerfilResultado> ConcluirAsync(string ambiente, string usuario, List<Mudanca> mudancas, CancellationToken ct)
+    private async Task<MetaPerfilResultado> ConcluirAsync(string ambiente, string usuario, List<Mudanca> mudancas)
     {
-        var gravado = true;
+        var gravado = false;
+        var motivo = "nenhuma linha gravada";
         try
         {
-            await supabase.RpcAsync("painel_perfil_registrar", new
+            var linhas = await supabase.RpcAsync("painel_perfil_registrar", new
             {
                 p_usuario = usuario,
                 p_ambiente = ambiente,
                 p_alteracoes = mudancas.Select(m => new { campo = m.Campo, anterior = m.Anterior, novo = m.Novo }),
-            }, ct);
+            }, CancellationToken.None);
+            gravado = int.TryParse(linhas, out var n) && n > 0;
         }
-        catch (Exception ex) when (ex is HttpRequestException || (ex is TaskCanceledException && !ct.IsCancellationRequested))
+        catch (Exception ex)
         {
-            gravado = false;
-            logger.LogWarning("Perfil de {Ambiente} alterado por {Usuario} ({Campos}) sem registro: painel_perfil_registrar falhou com {Tipo}",
-                ambiente, usuario, string.Join(", ", mudancas.Select(m => m.Campo)), ex.GetType().Name);
+            motivo = ex.GetType().Name;
         }
 
-        var relido = await LerAsync(ambiente, ct);
+        if (!gravado)
+            logger.LogWarning("Perfil de {Ambiente} alterado por {Usuario} ({Campos}) sem registro: painel_perfil_registrar falhou ({Motivo})",
+                ambiente, usuario, string.Join(", ", mudancas.Select(m => m.Campo)), motivo);
+
+        var relido = await LerAsync(ambiente, CancellationToken.None);
         return new MetaPerfilResultado(true, gravado ? null : "A alteração foi feita na Meta, mas não ficou registrada no histórico.", relido.Perfil, gravado);
     }
 

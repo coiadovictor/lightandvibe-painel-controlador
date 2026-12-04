@@ -65,13 +65,13 @@ interface Formulario {
 }
 
 const doPerfil = (p?: PerfilSayuri | null): Formulario => ({
-  recado: p?.recado ?? '',
-  descricao: p?.descricao ?? '',
-  endereco: p?.endereco ?? '',
-  email: p?.email ?? '',
-  site1: p?.sites?.[0] ?? '',
-  site2: p?.sites?.[1] ?? '',
-  categoria: p?.categoria ?? '',
+  recado: (p?.recado ?? '').trim(),
+  descricao: (p?.descricao ?? '').trim(),
+  endereco: (p?.endereco ?? '').trim(),
+  email: (p?.email ?? '').trim(),
+  site1: (p?.sites?.[0] ?? '').trim(),
+  site2: (p?.sites?.[1] ?? '').trim(),
+  categoria: (p?.categoria ?? '').trim(),
 });
 
 function diferenca(base: Formulario, atual: Formulario): AlteracaoPerfil {
@@ -145,30 +145,30 @@ export function PerfilPage() {
     return () => URL.revokeObjectURL(url);
   }, [arquivo]);
 
-  const concluir = (r: ResultadoPerfil, sucesso: string) => {
+  const concluir = (r: ResultadoPerfil, onde: AmbienteSayuri, sucesso: string) => {
     if (!r.ok) {
       setAviso({ tom: 'erro', texto: r.mensagem ?? 'A Meta recusou a alteração.' });
       return;
     }
     setAviso({ tom: r.historicoGravado ? 'ok' : 'erro', texto: r.mensagem ?? sucesso });
     setArquivo(null);
-    cliente.invalidateQueries({ queryKey: ['sayuri-perfil', ambiente] });
-    cliente.invalidateQueries({ queryKey: ['sayuri-perfil-historico', ambiente] });
+    cliente.invalidateQueries({ queryKey: ['sayuri-perfil', onde] });
+    cliente.invalidateQueries({ queryKey: ['sayuri-perfil-historico', onde] });
   };
   const falhou = () => setAviso({ tom: 'erro', texto: 'O painel não conseguiu concluir a alteração. Confira o perfil antes de tentar de novo.' });
 
   const salvar = useMutation({
-    mutationFn: async () => (await api.put<ResultadoPerfil>('/meta/perfil', mudancas, { params: { ambiente } })).data,
-    onSuccess: (r) => concluir(r, `Perfil de ${ROTULO[ambiente]} atualizado.`),
+    mutationFn: async (onde: AmbienteSayuri) => (await api.put<ResultadoPerfil>('/meta/perfil', mudancas, { params: { ambiente: onde }, timeout: 120_000 })).data,
+    onSuccess: (r, onde) => concluir(r, onde, `Perfil de ${ROTULO[onde]} atualizado.`),
     onError: falhou,
   });
   const trocarFoto = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (onde: AmbienteSayuri) => {
       const dados = new FormData();
       dados.append('arquivo', arquivo!);
-      return (await api.post<ResultadoPerfil>('/meta/perfil/foto', dados, { params: { ambiente }, timeout: 60_000, headers: { 'Content-Type': 'multipart/form-data' } })).data;
+      return (await api.post<ResultadoPerfil>('/meta/perfil/foto', dados, { params: { ambiente: onde }, timeout: 180_000, headers: { 'Content-Type': 'multipart/form-data' } })).data;
     },
-    onSuccess: (r) => concluir(r, `Foto de ${ROTULO[ambiente]} trocada. O WhatsApp pode levar alguns minutos para mostrar a nova.`),
+    onSuccess: (r, onde) => concluir(r, onde, `Foto de ${ROTULO[onde]} trocada. O WhatsApp pode levar alguns minutos para mostrar a nova.`),
     onError: falhou,
   });
 
@@ -217,7 +217,7 @@ export function PerfilPage() {
         {pendente && (
           <span role="alert" className="flex flex-wrap items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-sm text-amber-800">
             Há alterações não salvas em {ROTULO[ambiente]}.
-            <button type="button" onClick={() => trocarAmbiente(pendente)} className="font-medium underline">
+            <button type="button" disabled={ocupado} onClick={() => trocarAmbiente(pendente)} className="font-medium underline disabled:opacity-50">
               Descartar e ir para {ROTULO[pendente]}
             </button>
             <button type="button" onClick={() => setPendente(null)} className="font-medium underline">
@@ -280,7 +280,10 @@ export function PerfilPage() {
                   <button
                     type="button"
                     disabled={ocupado}
-                    onClick={() => trocarFoto.mutate()}
+                    onClick={() => {
+                      setPendente(null);
+                      trocarFoto.mutate(ambiente);
+                    }}
                     className={clsx('w-full rounded-lg px-3 py-2 text-sm font-medium text-white disabled:opacity-50', producao ? 'bg-rose-600 hover:bg-rose-700' : 'bg-brand-600 hover:bg-brand-700')}
                   >
                     {trocarFoto.isPending ? 'Enviando…' : `Confirmar foto em ${alvo}`}
@@ -326,11 +329,12 @@ export function PerfilPage() {
               onSubmit={(e) => {
                 e.preventDefault();
                 setAviso(null);
-                salvar.mutate();
+                setPendente(null);
+                salvar.mutate(ambiente);
               }}
             >
               <Campo rotulo="Recado" id="recado" limite={139} valor={form.recado}>
-                <input id="recado" required maxLength={139} value={form.recado} onChange={muda('recado')} className={campo} placeholder="Frase curta que aparece abaixo do nome" />
+                <input id="recado" maxLength={139} value={form.recado} onChange={muda('recado')} className={campo} placeholder="Frase curta que aparece abaixo do nome" />
               </Campo>
               <Campo rotulo="Descrição" id="descricao" limite={512} valor={form.descricao}>
                 <textarea id="descricao" rows={4} maxLength={512} value={form.descricao} onChange={muda('descricao')} className={campo} />
