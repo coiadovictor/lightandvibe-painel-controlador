@@ -299,6 +299,18 @@ export interface EventoConta {
   valor?: unknown;
 }
 
+export interface AcessoSayuri {
+  matricula: string;
+  nome?: string | null;
+  setor: string;
+  celular?: string | null;
+  primeiro_acesso?: string | null;
+  ultimo_acesso?: string | null;
+  conversas: number;
+  holerites: number;
+  ativo: boolean;
+}
+
 export interface RelatorioSayuri {
   adocao: { atendidos: number; novos: number; acumulado: number; ativos_folha: number };
   uso: { sessoes: number; mensagens: number; holerites: number; hora_pico?: number | null; dia_pico?: { dia: string; pessoas: number } | null };

@@ -40,6 +40,13 @@ public class SayuriController(ISayuriService sayuri) : ControllerBase
         return Ok(await sayuri.RelatorioAsync(ambiente!, de!.Value, ate!.Value, string.IsNullOrWhiteSpace(setor) ? null : setor.Trim(), ct));
     }
 
+    [HttpGet("acessos")]
+    public async Task<IActionResult> Acessos([FromQuery] string? ambiente, CancellationToken ct)
+    {
+        if (!Ambientes.Contains(ambiente)) return BadRequest(new { message = "Ambiente deve ser producao ou homolog." });
+        return Ok(await sayuri.AcessosAsync(ambiente!, ct));
+    }
+
     public static int Limite(int pedido) => pedido <= 0 ? 20 : Math.Min(pedido, 100);
 
     private BadRequestObjectResult? Erro(string? ambiente, DateTimeOffset? de, DateTimeOffset? ate, int maximoDias = 92)

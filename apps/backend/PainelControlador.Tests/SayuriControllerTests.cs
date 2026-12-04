@@ -22,6 +22,7 @@ public class SayuriControllerTests : IClassFixture<CustomWebApplicationFactory>
         public Task<SayuriResultado> ConversasAsync(string ambiente, DateTimeOffset de, DateTimeOffset ate, CancellationToken ct) { Ambiente = ambiente; return Task.FromResult(Ok()); }
         public Task<SayuriResultado> MensagensAsync(string ambiente, string celular, DateTimeOffset de, DateTimeOffset ate, CancellationToken ct) { Ambiente = ambiente; return Task.FromResult(Ok()); }
         public Task<SayuriResultado> EventosContaAsync(string ambiente, int limite, CancellationToken ct) { Ambiente = ambiente; return Task.FromResult(Ok()); }
+        public Task<SayuriResultado> AcessosAsync(string ambiente, CancellationToken ct) { Ambiente = ambiente; return Task.FromResult(Ok()); }
         public string? Setor = "nao-chamado";
         public Task<SayuriResultado> RelatorioAsync(string ambiente, DateTimeOffset de, DateTimeOffset ate, string? setor, CancellationToken ct) { Ambiente = ambiente; Setor = setor; return Task.FromResult(Ok()); }
     }
@@ -139,6 +140,30 @@ public class SayuriControllerTests : IClassFixture<CustomWebApplicationFactory>
         var fake = new Fake();
 
         var r = await new SayuriController(fake).Relatorio(ambiente, De, De.AddDays(dias), null, CancellationToken.None);
+
+        Assert.IsType<BadRequestObjectResult>(r);
+        Assert.Equal(0, fake.Chamadas);
+    }
+
+    [Fact]
+    public async Task Acessos_ConsultaOAmbientePedido()
+    {
+        var fake = new Fake();
+
+        var r = await new SayuriController(fake).Acessos("homolog", CancellationToken.None);
+
+        Assert.IsType<OkObjectResult>(r);
+        Assert.Equal("homolog", fake.Ambiente);
+    }
+
+    [Theory]
+    [InlineData("x")]
+    [InlineData(null)]
+    public async Task Acessos_AmbienteInvalido_400(string? ambiente)
+    {
+        var fake = new Fake();
+
+        var r = await new SayuriController(fake).Acessos(ambiente, CancellationToken.None);
 
         Assert.IsType<BadRequestObjectResult>(r);
         Assert.Equal(0, fake.Chamadas);
