@@ -6,7 +6,7 @@ import { api } from '@/lib/api';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Card } from '@/components/ui/Card';
 import { LinhaDoTempo } from '@/components/LinhaDoTempo';
-import { MOTIVOS, periodo, telefone, type Atalho } from '@/lib/sayuri';
+import { MOTIVOS, emojiDoSetor, periodo, telefone, type Atalho } from '@/lib/sayuri';
 import type { AmbienteSayuri, ItemConversa, SayuriResposta, SessaoSayuri } from '@/types/api';
 
 const ATALHOS: { id: Atalho; rotulo: string }[] = [
@@ -202,7 +202,12 @@ export function ConversasPage() {
           {grupos.map(([setor, lista]) => (
             <Card key={setor} className="p-0">
               <div className="flex items-center justify-between border-b border-slate-100 px-4 py-2.5">
-                <h2 className="text-sm font-semibold text-ink">{setor}</h2>
+                <h2 className="text-sm font-semibold text-ink">
+                  <span className="mr-2" aria-hidden="true">
+                    {emojiDoSetor(setor)}
+                  </span>
+                  {setor}
+                </h2>
                 <span className="text-xs text-ink-muted">{lista.length === 1 ? '1 conversa' : `${lista.length} conversas`}</span>
               </div>
               <ul className="divide-y divide-slate-100">
