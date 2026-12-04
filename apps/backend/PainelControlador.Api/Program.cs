@@ -81,6 +81,7 @@ void ClienteSupabase(string nome, SupabaseOptions o) => builder.Services.AddHttp
 ClienteSupabase("supabase-producao", sbOpts);
 ClienteSupabase("supabase-homolog", hmlOpts);
 builder.Services.AddScoped<ISqlService, SqlService>();
+builder.Services.AddScoped<ISayuriService, SayuriService>();
 
 var trocaOpts = builder.Configuration.GetSection(TrocaNumeroOptions.SectionName).Get<TrocaNumeroOptions>() ?? new TrocaNumeroOptions();
 builder.Services.AddSingleton(trocaOpts);

@@ -248,3 +248,53 @@ export interface TrocaNumero {
   celularNovo: string;
   criadoEm: string;
 }
+
+export type AmbienteSayuri = 'producao' | 'homolog';
+
+export interface SayuriResposta<T> {
+  disponivel: boolean;
+  mensagem?: string | null;
+  dados?: T | null;
+}
+
+export interface SessaoSayuri {
+  celular: string;
+  inicio: string;
+  fim: string;
+  mensagens: number;
+  matricula?: string | null;
+  nome?: string | null;
+  setor: string;
+  login_recusado: boolean;
+  ultimo_motivo?: string | null;
+  falha_entrega: boolean;
+  holerites: number;
+}
+
+export interface ItemConversa {
+  quando: string;
+  tipo: 'recebida' | 'enviada' | 'login';
+  texto?: string | null;
+  etapa?: 'login' | 'agente' | null;
+  rotulo?: 'matricula' | 'cpf' | 'senha' | 'outro' | null;
+  midia?: string | null;
+  expirado?: boolean;
+  documento?: boolean;
+  mes?: number | null;
+  ano?: number | null;
+  situacao?: 'enviada' | 'entregue' | 'lida' | 'falhou' | null;
+  erro_codigo?: number | null;
+  erro_titulo?: string | null;
+  resultado?: string | null;
+  motivo?: string | null;
+  matricula_informada?: string | null;
+  esperado?: { cpf_cadastrado?: string; senha_gravada_em?: string; recusas_15min?: number } | null;
+}
+
+export interface EventoConta {
+  quando: string;
+  campo?: string | null;
+  waba?: string | null;
+  evento?: string | null;
+  valor?: unknown;
+}

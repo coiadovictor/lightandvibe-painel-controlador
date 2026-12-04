@@ -3,8 +3,10 @@ import type { LucideIcon } from 'lucide-react';
 import clsx from 'clsx';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Card } from '@/components/ui/Card';
+import { useQuery } from '@tanstack/react-query';
+import { api } from '@/lib/api';
 import { useMetaSaude } from '@/hooks/useMetaSaude';
-import type { MetaAmbiente, PodeEnviar } from '@/types/api';
+import type { AmbienteSayuri, EventoConta, MetaAmbiente, PodeEnviar, SayuriResposta } from '@/types/api';
 
 type Tom = 'verde' | 'ambar' | 'vermelho' | 'cinza';
 
@@ -105,7 +107,56 @@ function CartaoAmbiente({ a, desatualizado }: { a: MetaAmbiente; desatualizado: 
           {a.webhook && <Campo nome="Webhook">{a.webhook.numero ?? a.webhook.app ?? '—'}</Campo>}
         </dl>
       )}
+      <EventosDaConta ambiente={a.ambiente} />
     </Card>
+  );
+}
+
+const EVENTOS: Record<string, string> = {
+  LOC_CHANGED: 'forma de pagamento alterada',
+  ACCOUNT_RESTRICTION: 'conta com restrição',
+  ACCOUNT_VIOLATION: 'violação de política registrada',
+  DISABLED_UPDATE: 'conta desativada ou reativada',
+  VERIFIED_ACCOUNT: 'empresa verificada',
+  PARTNER_ADDED: 'parceiro adicionado',
+  PARTNER_REMOVED: 'parceiro removido',
+};
+const CAMPOS: Record<string, string> = {
+  account_update: 'atualização da conta',
+  account_alerts: 'alerta da conta',
+  account_review_update: 'revisão da conta',
+  phone_number_quality_update: 'qualidade do número',
+  phone_number_name_update: 'nome de exibição',
+};
+
+function EventosDaConta({ ambiente }: { ambiente: AmbienteSayuri }) {
+  const { data, isError } = useQuery({
+    queryKey: ['sayuri-eventos-conta', ambiente],
+    staleTime: 60_000,
+    queryFn: async () => (await api.get<SayuriResposta<EventoConta[]>>('/sayuri/eventos-conta', { params: { ambiente, limite: 20 } })).data,
+  });
+  const eventos = data?.dados ?? [];
+  return (
+    <div className="mt-4 border-t border-slate-100 pt-3">
+      <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink-muted">Eventos da conta</h3>
+      {isError || data?.disponivel === false ? (
+        <p className="text-sm text-ink-muted">Não foi possível consultar os eventos agora.</p>
+      ) : eventos.length === 0 ? (
+        <p className="text-sm text-ink-muted">Nenhum evento registrado.</p>
+      ) : (
+        <ul className="space-y-1 text-sm">
+          {eventos.map((e, i) => (
+            <li key={i} className="flex gap-3">
+              <span className="w-28 shrink-0 text-ink-muted">{dataHora(e.quando)}</span>
+              <span className="text-ink">
+                {CAMPOS[e.campo ?? ''] ?? e.campo ?? 'evento'}
+                {e.evento ? `: ${EVENTOS[e.evento] ?? e.evento}` : ''}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }
 
