@@ -1,3 +1,35 @@
+import type { MetaSaude } from '@/types/api';
+
+export interface Aviso {
+  tom: 'vermelho' | 'amarelo';
+  titulo: string;
+  detalhe?: string | null;
+}
+
+export function avisoDaSayuri(saude: MetaSaude): Aviso | null {
+  const producao = saude.ambientes.find((a) => a.ambiente === 'producao');
+  if (!saude.configurado) return { tom: 'amarelo', titulo: 'Integração com a Meta não configurada' };
+  if (!saude.api.respondeu) return { tom: 'vermelho', titulo: 'A Meta não respondeu', detalhe: saude.api.mensagem };
+  if (producao?.podeEnviar === 'bloqueado') {
+    const problema = producao.problemas[0];
+    return {
+      tom: 'vermelho',
+      titulo: 'A Sayuri está bloqueada para envio',
+      detalhe: problema ? [problema.mensagem, problema.oQueFazer].filter(Boolean).join(' ') : null,
+    };
+  }
+  if (producao?.appInscrito === false)
+    return {
+      tom: 'vermelho',
+      titulo: 'A Sayuri não está recebendo mensagens',
+      detalhe: 'O app não está inscrito na conta de produção na Meta.',
+    };
+  if (saude.operacao.fluxoAtivo === false) return { tom: 'vermelho', titulo: 'O fluxo da Sayuri está desativado no n8n' };
+  if (!producao || producao.podeEnviar === 'desconhecido')
+    return { tom: 'amarelo', titulo: 'Não foi possível conferir a Sayuri na Meta', detalhe: producao?.erroConsulta };
+  return null;
+}
+
 export const MOTIVOS: Record<string, string> = {
   matricula_inexistente: 'matrícula não existe no cadastro',
   funcionario_inativo: 'funcionário inativo',
@@ -218,4 +250,8 @@ export function emojiDoSetor(setor: string): string {
   if (s.includes('ADM') || s.includes('ADMINIST')) return '🏢';
 
   return '📍';
+}
+
+export function ambienteDaUrl(params: URLSearchParams): 'producao' | 'homolog' {
+  return params.get('ambiente') === 'homolog' ? 'homolog' : 'producao';
 }

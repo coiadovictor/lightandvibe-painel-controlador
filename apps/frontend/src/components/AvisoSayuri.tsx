@@ -2,37 +2,7 @@ import { Link } from 'react-router-dom';
 import { AlertOctagon, AlertTriangle } from 'lucide-react';
 import clsx from 'clsx';
 import { useMetaSaude } from '@/hooks/useMetaSaude';
-import type { MetaSaude } from '@/types/api';
-
-interface Aviso {
-  tom: 'vermelho' | 'amarelo';
-  titulo: string;
-  detalhe?: string | null;
-}
-
-function avisoDaSayuri(saude: MetaSaude): Aviso | null {
-  const producao = saude.ambientes.find((a) => a.ambiente === 'producao');
-  if (!saude.configurado) return { tom: 'amarelo', titulo: 'Integração com a Meta não configurada' };
-  if (!saude.api.respondeu) return { tom: 'vermelho', titulo: 'A Meta não respondeu', detalhe: saude.api.mensagem };
-  if (producao?.podeEnviar === 'bloqueado') {
-    const problema = producao.problemas[0];
-    return {
-      tom: 'vermelho',
-      titulo: 'A Sayuri está bloqueada para envio',
-      detalhe: problema ? [problema.mensagem, problema.oQueFazer].filter(Boolean).join(' ') : null,
-    };
-  }
-  if (producao?.appInscrito === false)
-    return {
-      tom: 'vermelho',
-      titulo: 'A Sayuri não está recebendo mensagens',
-      detalhe: 'O app não está inscrito na conta de produção na Meta.',
-    };
-  if (saude.operacao.fluxoAtivo === false) return { tom: 'vermelho', titulo: 'O fluxo da Sayuri está desativado no n8n' };
-  if (!producao || producao.podeEnviar === 'desconhecido')
-    return { tom: 'amarelo', titulo: 'Não foi possível conferir a Sayuri na Meta', detalhe: producao?.erroConsulta };
-  return null;
-}
+import { avisoDaSayuri, type Aviso } from '@/lib/sayuri';
 
 export function AvisoSayuri() {
   const { data, isError } = useMetaSaude();
