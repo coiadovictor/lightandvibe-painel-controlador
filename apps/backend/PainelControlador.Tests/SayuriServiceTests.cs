@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.Json;
+using Microsoft.Extensions.Logging;
 using PainelControlador.Api.Services;
 using Xunit;
 
@@ -9,6 +10,16 @@ public class SayuriServiceTests
 {
     private static readonly DateTimeOffset De = new(2026, 12, 4, 0, 0, 0, TimeSpan.FromHours(-3));
     private static readonly DateTimeOffset Ate = new(2026, 12, 5, 0, 0, 0, TimeSpan.FromHours(-3));
+
+    private sealed class RegistroFake : ILogger<SayuriService>
+    {
+        public List<string> Linhas { get; } = [];
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+        public bool IsEnabled(LogLevel logLevel) => true;
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) => Linhas.Add(formatter(state, exception));
+    }
+
+    private static readonly RegistroFake Registro = new();
 
     private sealed class Fabrica : Dictionary<string, HttpClient>, IHttpClientFactory
     {
@@ -26,7 +37,7 @@ public class SayuriServiceTests
             ["supabase-producao"] = new HttpClient(prod) { BaseAddress = new Uri("https://prod.local/rest/v1/") },
             ["supabase-homolog"] = new HttpClient(hml) { BaseAddress = new Uri("https://hml.local/rest/v1/") },
         };
-        return (new SayuriService(fabrica), prod, hml);
+        return (new SayuriService(fabrica, Registro), prod, hml);
     }
 
     private static HttpResponseMessage Json(string body, HttpStatusCode status = HttpStatusCode.OK) =>
@@ -96,6 +107,7 @@ public class SayuriServiceTests
         Assert.False(r.Disponivel);
         Assert.Equal("Não foi possível consultar as conversas agora.", r.Mensagem);
         Assert.Null(r.Dados);
+        Assert.Contains(Registro.Linhas, l => l.Contains("500") && l.Contains("sayuri_conversas") && !l.Contains("does not exist"));
     }
 
     [Fact]
@@ -107,6 +119,8 @@ public class SayuriServiceTests
 
         Assert.False(r.Disponivel);
         Assert.DoesNotContain("chave-secreta", JsonSerializer.Serialize(r));
+        Assert.DoesNotContain(Registro.Linhas, l => l.Contains("chave-secreta"));
+        Assert.Contains(Registro.Linhas, l => l.Contains("HttpRequestException"));
     }
 
     [Fact]

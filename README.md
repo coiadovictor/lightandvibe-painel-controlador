@@ -98,6 +98,9 @@ Configuração detalhada (domínios, SSL, auto-deploy via webhook) fica a cargo 
 | GET | `/api/ambiente/overview?hours=48` | saúde dos containers + linha do tempo de incidentes |
 | GET | `/api/ambiente/logs?container={alias}&tail=300` | tail de log de um container monitorado |
 | GET | `/api/meta/saude` | saúde da Sayuri na Meta (produção e homologação) e operação no n8n |
+| GET | `/api/sayuri/conversas?ambiente=&de=&ate=` | conversas da Sayuri por sessão, com setor, login recusado, falha de entrega e holerites |
+| GET | `/api/sayuri/mensagens?ambiente=&celular=&de=&ate=` | linha do tempo de uma conversa: mensagens, tentativas de login e situação de entrega |
+| GET | `/api/sayuri/eventos-conta?ambiente=&limite=20` | eventos recentes da conta de WhatsApp na Meta |
 
 Swagger disponível em `http://localhost:5080/swagger` em dev.
 
