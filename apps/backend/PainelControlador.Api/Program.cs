@@ -55,6 +55,13 @@ builder.Services.AddHttpClient<IMetaSaudeService, MetaSaudeService>(c =>
     if (metaOpts.IsConfigured)
         c.DefaultRequestHeaders.Authorization = new("Bearer", metaOpts.Token.Trim());
 });
+builder.Services.AddHttpClient<IMetaPerfilService, MetaPerfilService>(c =>
+{
+    c.BaseAddress = metaOpts.BaseAddress;
+    c.Timeout = TimeSpan.FromSeconds(30);
+    if (metaOpts.IsConfigured)
+        c.DefaultRequestHeaders.Authorization = new("Bearer", metaOpts.Token.Trim());
+});
 
 // --- Supabase REST ---
 var sbOpts = builder.Configuration.GetSection(SupabaseOptions.SectionName).Get<SupabaseOptions>()
