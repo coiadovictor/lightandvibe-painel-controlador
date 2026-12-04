@@ -101,6 +101,7 @@ Configuração detalhada (domínios, SSL, auto-deploy via webhook) fica a cargo 
 | GET | `/api/sayuri/conversas?ambiente=&de=&ate=` | conversas da Sayuri por sessão, com setor, login recusado, falha de entrega e holerites |
 | GET | `/api/sayuri/mensagens?ambiente=&celular=&de=&ate=` | linha do tempo de uma conversa: mensagens, tentativas de login e situação de entrega |
 | GET | `/api/sayuri/eventos-conta?ambiente=&limite=20` | eventos recentes da conta de WhatsApp na Meta |
+| GET | `/api/sayuri/relatorio?ambiente=&de=&ate=&setor=` | indicadores do relatório gerencial (adoção, uso, login, entrega, evolução mensal, por setor), sem nomes |
 
 Swagger disponível em `http://localhost:5080/swagger` em dev.
 

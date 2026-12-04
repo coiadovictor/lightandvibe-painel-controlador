@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { NavLink, useNavigate, useLocation } from 'react-router-dom';
 import {
-  LayoutDashboard, ScrollText, Users, FileText, GitMerge, Activity, Database, MessagesSquare, HeartPulse, Server,
+  LayoutDashboard, ScrollText, Users, FileText, GitMerge, Activity, Database, MessagesSquare, HeartPulse, Server, BarChart3,
   ChevronDown, X, LogOut, UserCog,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
@@ -31,6 +31,7 @@ const items: NavItem[] = [
     icon: MessagesSquare,
     children: [
       { to: '/logs', label: 'Conversas', icon: ScrollText },
+      { to: '/relatorio', label: 'Relatório', icon: BarChart3 },
       { to: '/meta', label: 'Saúde da Meta', icon: HeartPulse },
     ],
   },
