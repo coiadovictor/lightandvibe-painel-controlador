@@ -123,6 +123,19 @@ public class SayuriServiceTests
     }
 
     [Fact]
+    public async Task Acessos_ChamaORpcSemParametros()
+    {
+        var (svc, prod, hml) = Montar(_ => Json("""[{"matricula":"000123","conversas":4}]"""));
+
+        var r = await svc.AcessosAsync("producao", CancellationToken.None);
+
+        Assert.Empty(hml.Requests);
+        Assert.Equal("/rest/v1/rpc/sayuri_acessos", Assert.Single(prod.Requests).RequestUri!.AbsolutePath);
+        Assert.Equal("{}", prod.Bodies[0]);
+        Assert.Equal(4, r.Dados!.Value[0].GetProperty("conversas").GetInt32());
+    }
+
+    [Fact]
     public async Task Supabase500_DevolveIndisponivelComMensagem()
     {
         var (svc, _, _) = Montar(_ => Json("""{"message":"relation sayuri_evento does not exist"}""", HttpStatusCode.InternalServerError));

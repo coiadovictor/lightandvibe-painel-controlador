@@ -11,6 +11,7 @@ public interface ISayuriService
     Task<SayuriResultado> MensagensAsync(string ambiente, string celular, DateTimeOffset de, DateTimeOffset ate, CancellationToken ct);
     Task<SayuriResultado> EventosContaAsync(string ambiente, int limite, CancellationToken ct);
     Task<SayuriResultado> RelatorioAsync(string ambiente, DateTimeOffset de, DateTimeOffset ate, string? setor, CancellationToken ct);
+    Task<SayuriResultado> AcessosAsync(string ambiente, CancellationToken ct);
 }
 
 public class SayuriService(IHttpClientFactory factory, ILogger<SayuriService> logger) : ISayuriService
@@ -28,6 +29,9 @@ public class SayuriService(IHttpClientFactory factory, ILogger<SayuriService> lo
 
     public Task<SayuriResultado> RelatorioAsync(string ambiente, DateTimeOffset de, DateTimeOffset ate, string? setor, CancellationToken ct) =>
         RpcAsync(ambiente, "sayuri_relatorio", new { p_de = de, p_ate = ate, p_setor = setor }, ct);
+
+    public Task<SayuriResultado> AcessosAsync(string ambiente, CancellationToken ct) =>
+        RpcAsync(ambiente, "sayuri_acessos", new { }, ct);
 
     private async Task<SayuriResultado> RpcAsync(string ambiente, string funcao, object corpo, CancellationToken ct)
     {
