@@ -1,0 +1,44 @@
+using System.Text;
+using System.Text.Json;
+
+namespace PainelControlador.Api.Services;
+
+public record SayuriResultado(bool Disponivel, string? Mensagem, JsonElement? Dados);
+
+public interface ISayuriService
+{
+    Task<SayuriResultado> ConversasAsync(string ambiente, DateTimeOffset de, DateTimeOffset ate, CancellationToken ct);
+    Task<SayuriResultado> MensagensAsync(string ambiente, string celular, DateTimeOffset de, DateTimeOffset ate, CancellationToken ct);
+    Task<SayuriResultado> EventosContaAsync(string ambiente, int limite, CancellationToken ct);
+}
+
+public class SayuriService(IHttpClientFactory factory) : ISayuriService
+{
+    private static readonly SayuriResultado Indisponivel = new(false, "Não foi possível consultar as conversas agora.", null);
+
+    public Task<SayuriResultado> ConversasAsync(string ambiente, DateTimeOffset de, DateTimeOffset ate, CancellationToken ct) =>
+        RpcAsync(ambiente, "sayuri_conversas", new { p_de = de, p_ate = ate }, ct);
+
+    public Task<SayuriResultado> MensagensAsync(string ambiente, string celular, DateTimeOffset de, DateTimeOffset ate, CancellationToken ct) =>
+        RpcAsync(ambiente, "sayuri_mensagens", new { p_celular = celular, p_de = de, p_ate = ate }, ct);
+
+    public Task<SayuriResultado> EventosContaAsync(string ambiente, int limite, CancellationToken ct) =>
+        RpcAsync(ambiente, "sayuri_eventos_conta", new { p_limite = limite }, ct);
+
+    private async Task<SayuriResultado> RpcAsync(string ambiente, string funcao, object corpo, CancellationToken ct)
+    {
+        var client = factory.CreateClient(ambiente == "homolog" ? "supabase-homolog" : "supabase-producao");
+        try
+        {
+            using var conteudo = new StringContent(JsonSerializer.Serialize(corpo), Encoding.UTF8, "application/json");
+            using var resposta = await client.PostAsync("rpc/" + funcao, conteudo, ct);
+            if (!resposta.IsSuccessStatusCode) return Indisponivel;
+            using var doc = JsonDocument.Parse(await resposta.Content.ReadAsStringAsync(ct));
+            return new SayuriResultado(true, null, doc.RootElement.Clone());
+        }
+        catch (Exception ex) when (ex is HttpRequestException or JsonException || (ex is TaskCanceledException && !ct.IsCancellationRequested))
+        {
+            return Indisponivel;
+        }
+    }
+}
