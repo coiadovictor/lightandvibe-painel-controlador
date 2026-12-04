@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { NavLink, useNavigate, useLocation } from 'react-router-dom';
 import {
   LayoutDashboard, ScrollText, Users, FileText, GitMerge, Activity, Database, MessagesSquare, HeartPulse, Server, BarChart3,
-  ChevronDown, X, LogOut, UserCog,
+  ChevronDown, X, LogOut, UserCog, CircleUserRound,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import clsx from 'clsx';
@@ -33,6 +33,7 @@ const items: NavItem[] = [
       { to: '/logs', label: 'Conversas', icon: ScrollText },
       { to: '/relatorio', label: 'Relatório', icon: BarChart3 },
       { to: '/meta', label: 'Saúde da Meta', icon: HeartPulse },
+      { to: '/perfil', label: 'Perfil', icon: CircleUserRound },
     ],
   },
   { to: '/employees', label: 'Funcionários', icon: Users },

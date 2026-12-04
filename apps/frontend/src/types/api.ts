@@ -299,6 +299,37 @@ export interface EventoConta {
   valor?: unknown;
 }
 
+export interface PerfilSayuri {
+  recado?: string | null;
+  descricao?: string | null;
+  endereco?: string | null;
+  email?: string | null;
+  sites: string[];
+  categoria?: string | null;
+  fotoUrl?: string | null;
+  numero?: string | null;
+  nomeExibicao?: string | null;
+  situacaoNome?: string | null;
+}
+
+export type AlteracaoPerfil = Partial<{ recado: string; descricao: string; endereco: string; email: string; sites: string[]; categoria: string }>;
+
+export interface ResultadoPerfil {
+  ok: boolean;
+  mensagem?: string | null;
+  perfil?: PerfilSayuri | null;
+  historicoGravado: boolean;
+}
+
+export interface ItemHistoricoPerfil {
+  quando: string;
+  usuario: string;
+  ambiente: AmbienteSayuri;
+  campo: string;
+  anterior?: string | null;
+  novo?: string | null;
+}
+
 export interface AcessoSayuri {
   matricula: string;
   nome?: string | null;
