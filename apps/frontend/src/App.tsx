@@ -2,7 +2,7 @@ import { Routes, Route, Navigate } from 'react-router-dom';
 import { AppLayout } from './components/layout/AppLayout';
 import { DashboardPage } from './pages/DashboardPage';
 import { EmployeesPage } from './pages/EmployeesPage';
-import { LogsPage } from './pages/LogsPage';
+import { ConversasPage } from './pages/ConversasPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { HollerithPage } from './pages/HollerithPage';
 import { IntegracoesPage } from './pages/IntegracoesPage';
@@ -35,7 +35,7 @@ export default function App() {
         }
       >
         <Route path="/" element={<DashboardPage />} />
-        <Route path="/logs" element={<LogsPage />} />
+        <Route path="/logs" element={<ConversasPage />} />
         <Route path="/employees" element={<EmployeesPage />} />
         <Route path="/hollerith" element={<HollerithPage />} />
         <Route path="/integracoes" element={<IntegracoesPage />} />

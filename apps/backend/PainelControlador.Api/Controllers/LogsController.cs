@@ -27,14 +27,6 @@ public class LogsController : ControllerBase
         return Ok(stats);
     }
 
-    [HttpGet("messages")]
-    public async Task<IActionResult> GetMessages([FromQuery] int limit = 100, [FromQuery] string? sessionId = null, CancellationToken ct = default)
-    {
-        if (limit > 500) limit = 500;
-        var messages = await _n8n.GetRecentMessagesAsync(limit, ct, sessionId);
-        return Ok(messages);
-    }
-
     // Diagnóstico — retorna status da conexão n8n sem expor a senha
     [HttpGet("diagnostics")]
     public async Task<IActionResult> Diagnostics(CancellationToken ct)

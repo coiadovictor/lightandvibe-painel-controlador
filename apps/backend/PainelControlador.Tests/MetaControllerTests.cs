@@ -20,14 +20,12 @@ public class MetaControllerTests : IClassFixture<CustomWebApplicationFactory>
     private sealed class N8nFake(OperacaoN8nDto operacao) : IN8nDbService
     {
         public Task<LogStatsDto> GetLogStatsAsync(CancellationToken ct) => Task.FromResult(new LogStatsDto(0, 0, 0, 0, 0, 0, 0, []));
-        public Task<List<LogEntryN8nDto>> GetRecentMessagesAsync(int limit, CancellationToken ct, string? sessionId = null) => Task.FromResult(new List<LogEntryN8nDto>());
         public Task<OperacaoN8nDto> GetOperacaoAsync(CancellationToken ct) => Task.FromResult(operacao);
     }
 
     private sealed class N8nTravado : IN8nDbService
     {
         public Task<LogStatsDto> GetLogStatsAsync(CancellationToken ct) => Task.FromResult(new LogStatsDto(0, 0, 0, 0, 0, 0, 0, []));
-        public Task<List<LogEntryN8nDto>> GetRecentMessagesAsync(int limit, CancellationToken ct, string? sessionId = null) => Task.FromResult(new List<LogEntryN8nDto>());
         public async Task<OperacaoN8nDto> GetOperacaoAsync(CancellationToken ct)
         {
             await Task.Delay(Timeout.Infinite, ct);

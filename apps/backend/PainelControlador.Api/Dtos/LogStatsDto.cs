@@ -24,12 +24,3 @@ public record SessaoResumoDto(
     string? NomeFuncionario = null,
     string? Setor = null
 );
-
-public record LogEntryN8nDto(
-    string Id,
-    string SessionId,
-    string Tipo,
-    string Conteudo,
-    DateTime? CriadoEm,
-    string? NomeFuncionario = null
-);

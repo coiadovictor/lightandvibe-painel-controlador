@@ -7,7 +7,6 @@ namespace PainelControlador.Api.Services;
 public interface IN8nDbService
 {
     Task<LogStatsDto> GetLogStatsAsync(CancellationToken ct);
-    Task<List<LogEntryN8nDto>> GetRecentMessagesAsync(int limit, CancellationToken ct, string? sessionId = null);
     Task<OperacaoN8nDto> GetOperacaoAsync(CancellationToken ct);
 }
 
@@ -111,68 +110,6 @@ public class N8nDbService : IN8nDbService
         {
             _logger.LogError(ex, "Erro ao consultar estatísticas do banco n8n.");
             return empty;
-        }
-    }
-
-    public async Task<List<LogEntryN8nDto>> GetRecentMessagesAsync(int limit = 100, CancellationToken ct = default, string? sessionId = null)
-    {
-        if (!_opts.IsConfigured) return [];
-
-        try
-        {
-            await using var conn = new NpgsqlConnection(NormalizeCs(_opts.ConnectionString));
-            await conn.OpenAsync(ct);
-
-            var rawRows = new List<(string Id, string SessionId, string Tipo, string Conteudo, DateTime? Data)>();
-
-            var sql = sessionId is null
-                ? @"SELECT id::text, session_id,
-                           COALESCE(message->>'type', 'unknown') AS tipo,
-                           COALESCE(message->>'content', '') AS conteudo,
-                           data
-                    FROM n8n_chat_histories
-                    WHERE message->>'type' != 'tool'
-                    ORDER BY data DESC
-                    LIMIT @limit"
-                : @"SELECT id::text, session_id,
-                           COALESCE(message->>'type', 'unknown') AS tipo,
-                           COALESCE(message->>'content', '') AS conteudo,
-                           data
-                    FROM n8n_chat_histories
-                    WHERE split_part(session_id, ':', 1) = @sessionId
-                      AND message->>'type' != 'tool'
-                    ORDER BY data DESC
-                    LIMIT @limit";
-
-            await using var cmd = new NpgsqlCommand(sql, conn);
-            cmd.Parameters.AddWithValue("limit", limit);
-            if (sessionId is not null)
-                cmd.Parameters.AddWithValue("sessionId", sessionId);
-
-            await using var reader = await cmd.ExecuteReaderAsync(ct);
-            while (await reader.ReadAsync(ct))
-            {
-                rawRows.Add((
-                    reader.GetString(0),
-                    reader.GetString(1),
-                    reader.GetString(2),
-                    reader.GetString(3),
-                    reader.IsDBNull(4) ? null : reader.GetDateTime(4)
-                ));
-            }
-
-            var phoneMap = await BuildPhoneMapAsync(ct);
-
-            return rawRows.Select(r =>
-            {
-                var (_, nome, _) = ResolveContact(r.SessionId, phoneMap);
-                return new LogEntryN8nDto(r.Id, r.SessionId, r.Tipo, r.Conteudo, r.Data, nome);
-            }).ToList();
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Erro ao buscar mensagens do banco n8n.");
-            return [];
         }
     }
 
